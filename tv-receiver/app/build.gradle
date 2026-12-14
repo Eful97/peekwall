@@ -1,0 +1,98 @@
+plugins {
+    id 'com.android.application'
+}
+
+/**
+ * One app, two flavors (ARCHITECTURE.md §1.1).
+ *
+ * The player core in src/main is flavor-agnostic. Only launchers, banners and
+ * manifests live in src/fireOs and src/androidTv. Platform identity is injected
+ * by each flavor's FlavorConfig.kt instead of branching on BuildConfig.FLAVOR.
+ */
+android {
+    namespace 'dev.smartmirror.tv'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'dev.smartmirror.tv'
+        minSdk 28          // Fire OS 7 (API 28) and Android TV 9 (API 28)
+        targetSdk 36
+        // Set by the release workflow.
+        versionCode((System.getenv('PEEKWALL_VERSION_CODE') ?: '1') as int)
+        versionName System.getenv('PEEKWALL_VERSION_NAME') ?: '0.1.0'
+    }
+
+    flavorDimensions 'target'
+
+    productFlavors {
+        fireOs {
+            dimension 'target'
+            applicationIdSuffix '.fireos'
+            versionNameSuffix '-fireos'
+        }
+        androidTv {
+            dimension 'target'
+            applicationIdSuffix '.androidtv'
+            versionNameSuffix '-androidtv'
+        }
+    }
+
+    signingConfigs {
+        if (System.getenv('PEEKWALL_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('PEEKWALL_KEYSTORE'))
+                storePassword System.getenv('PEEKWALL_KEYSTORE_PASSWORD')
+                keyAlias 'peekwall'
+                keyPassword storePassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+        }
+        release {
+            signingConfig signingConfigs.findByName('release')
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    // BuildConfig is not used: flavor identity comes from FlavorConfig.kt.
+    buildFeatures {
+        buildConfig false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += ['/META-INF/{AL2.0,LGPL2.1}']
+        }
+    }
+}
+
+dependencies {
+    implementation project(':protocol')
+
+    // org.webrtc prebuilt AAR (Stream WebRTC build). RISK #1, ARCHITECTURE §6:
+    // that this AAR loads on Fire OS 7/8 and Android TV 9+, and that hardware
+    // H.264 decode is actually selected on Amlogic/MediaTek SoCs, MUST be
+    // validated on real Fire TV Stick / Chromecast-class hardware by the
+    // integration task. Emulators are not evidence. If only software decode
+    // works, 1080p is not viable and the session must stay at 720p.
+    implementation 'io.github.webrtc-sdk:android:125.6422.07'
+
+    // WebSocket transport for the signaling client (text frames only).
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    // The TV hosts the signaling server itself (no computer needed).
+    implementation 'org.java-websocket:Java-WebSocket:1.5.7'
+
+    // QR code matrix generation for the pairing screen.
+    implementation 'com.google.zxing:core:3.5.3'
+}

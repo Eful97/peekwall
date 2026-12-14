@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'smartmirror-tv-receiver'
+
+// Shared, device-independent signaling/QR/state machine code (JVM unit tests).
+include ':protocol'
+// The TV app: one player core, two flavors (fireOs + androidTv).
+include ':app'

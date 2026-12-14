@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Duplica lo schermo del telefono su questo computer o TV."
+    />
+    <title>Peekwall</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%2275%2085%201104%201084%22%3E%3Crect%20x%3D%2275%22%20y%3D%2285%22%20width%3D%221104%22%20height%3D%221084%22%20rx%3D%22240%22%20fill%3D%22%23101012%22/%3E%3Cg%20transform%3D%22translate%28-10%20-7%29%22%3E%3Cpath%20d%3D%22M963.5%20466V410A43%2043%200%200%200%20920.5%20367H287.5A43%2043%200%200%200%20244.5%20410V766A43%2043%200%200%200%20287.5%20809H731%22%20fill%3D%22none%22%20stroke%3D%22%23FAFAFA%22%20stroke-width%3D%2235%22/%3E%3Cpath%20d%3D%22M526%20824H568A1%201%200%200%201%20569%20825V858A1%201%200%200%201%20568%20859H526A1%201%200%200%201%20525%20858V825A1%201%200%200%201%20526%20824Z%22%20fill%3D%22%23FAFAFA%22/%3E%3Cpath%20d%3D%22M434%20855H659A17%2017%200%200%201%20676%20872V872A17%2017%200%200%201%20659%20889H434A17%2017%200%200%201%20417%20872V872A17%2017%200%200%201%20434%20855Z%22%20fill%3D%22%23FAFAFA%22/%3E%3Cpath%20d%3D%22M812%20502H986A47%2047%200%200%201%201033%20549V856A47%2047%200%200%201%20986%20903H812A47%2047%200%200%201%20765%20856V549A47%2047%200%200%201%20812%20502Z%22%20fill%3D%22none%22%20stroke%3D%22%23FAFAFA%22%20stroke-width%3D%2231%22/%3E%3Cpath%20d%3D%22M866%20539H932A11%2011%200%200%201%20943%20550V550A11%2011%200%200%201%20932%20561H866A11%2011%200%200%201%20855%20550V550A11%2011%200%200%201%20866%20539Z%22%20fill%3D%22%23FAFAFA%22/%3E%3Cpath%20d%3D%22M341%20479A14%2014%200%200%201%20355%20465H365A262%20262%200%200%201%20627%20713A14%2014%200%200%201%20613%20727H592A14%2014%200%200%201%20578%20713A213%20213%200%200%200%20365%20514H355A14%2014%200%200%201%20341%20500Z%22%20fill%3D%22%23FF6A27%22/%3E%3Cpath%20d%3D%22M341%20567A14%2014%200%200%201%20355%20553H365A173%20173%200%200%201%20538%20713A14%2014%200%200%201%20524%20727H504A14%2014%200%200%201%20490%20713A125%20125%200%200%200%20365%20601H355A14%2014%200%200%201%20341%20587Z%22%20fill%3D%22%23FF6A27%22/%3E%3Cpath%20d%3D%22M341%20654A14%2014%200%200%201%20355%20640H359A87%2087%200%200%201%20446%20727H355A14%2014%200%200%201%20341%20713Z%22%20fill%3D%22%23FF6A27%22/%3E%3C/g%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="69 79 1116 1096" aria-hidden="true"><rect x="75" y="85" width="1104" height="1084" rx="240" fill="#101012" stroke="#27272A" stroke-width="12"/><g transform="translate(-10 -7)"><path d="M963.5 466V410A43 43 0 0 0 920.5 367H287.5A43 43 0 0 0 244.5 410V766A43 43 0 0 0 287.5 809H731" fill="none" stroke="#FAFAFA" stroke-width="35"/><path d="M526 824H568A1 1 0 0 1 569 825V858A1 1 0 0 1 568 859H526A1 1 0 0 1 525 858V825A1 1 0 0 1 526 824Z" fill="#FAFAFA"/><path d="M434 855H659A17 17 0 0 1 676 872V872A17 17 0 0 1 659 889H434A17 17 0 0 1 417 872V872A17 17 0 0 1 434 855Z" fill="#FAFAFA"/><path d="M812 502H986A47 47 0 0 1 1033 549V856A47 47 0 0 1 986 903H812A47 47 0 0 1 765 856V549A47 47 0 0 1 812 502Z" fill="none" stroke="#FAFAFA" stroke-width="31"/><path d="M866 539H932A11 11 0 0 1 943 550V550A11 11 0 0 1 932 561H866A11 11 0 0 1 855 550V550A11 11 0 0 1 866 539Z" fill="#FAFAFA"/><path d="M341 479A14 14 0 0 1 355 465H365A262 262 0 0 1 627 713A14 14 0 0 1 613 727H592A14 14 0 0 1 578 713A213 213 0 0 0 365 514H355A14 14 0 0 1 341 500Z" fill="#FF6A27"/><path d="M341 567A14 14 0 0 1 355 553H365A173 173 0 0 1 538 713A14 14 0 0 1 524 727H504A14 14 0 0 1 490 713A125 125 0 0 0 365 601H355A14 14 0 0 1 341 587Z" fill="#FF6A27"/><path d="M341 654A14 14 0 0 1 355 640H359A87 87 0 0 1 446 727H355A14 14 0 0 1 341 713Z" fill="#FF6A27"/></g></svg>
+          <div>
+            <h1>Peekwall</h1>
+            <p>Schermo del telefono sul grande schermo</p>
+          </div>
+        </div>
+        <div class="status" role="status" aria-live="polite">
+          <span id="connection-state" class="badge" data-state="idle">In attesa</span>
+          <p id="connection-detail" class="status-detail">Non connesso.</p>
+        </div>
+      </header>
+
+      <main class="stage">
+        <section id="pairing-panel" class="panel pairing" aria-labelledby="pairing-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="pairing-title">Collega il telefono</h2>
+              <p>Apri Peekwall sul telefono (stessa rete Wi-Fi) e premi “Scansiona il QR”.</p>
+            </div>
+          </div>
+
+          <div class="pairing-grid">
+            <div class="pin-card">
+              <span class="label">PIN</span>
+              <output id="pin-value" class="pin" aria-label="PIN">—</output>
+              <div class="pair-meta">
+                <div>
+                  <span class="label">Stanza</span>
+                  <strong id="room-value">—</strong>
+                </div>
+                <div>
+                  <span class="label">Codice</span>
+                  <strong id="code-value" class="code">—</strong>
+                </div>
+              </div>
+              <div class="expiry-row">
+                <span class="label">Scade tra</span>
+                <span id="countdown-value" class="mono">—</span>
+              </div>
+            </div>
+
+            <div class="qr-card">
+              <div class="qr-frame">
+                <canvas id="qr-canvas" width="260" height="260" aria-label="QR di abbinamento"></canvas>
+                <pre id="qr-fallback" class="qr-fallback" hidden></pre>
+              </div>
+              <p class="qr-endpoint">Server <span id="qr-endpoint" class="mono">—</span></p>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button id="rotate-button" type="button" class="secondary">Nuovo codice</button>
+          </div>
+          <p class="hint">iPhone o iPad: Centro di Controllo → Duplica schermo → <strong>uxplay-windows</strong> (il video compare sul computer con Peekwall).</p>
+          <p id="pairing-hint" class="hint" aria-live="polite">
+            Preparo il codice…
+          </p>
+        </section>
+
+        <section id="player-panel" class="panel player" aria-labelledby="player-title" hidden>
+          <h2 id="player-title" class="sr-only">Schermo duplicato</h2>
+          <div class="video-frame">
+            <video id="remote-video" autoplay muted playsinline aria-label="Schermo del telefono"></video>
+            <div id="stage-message" class="stage-message">In attesa del telefono…</div>
+
+            <div class="stats-overlay" aria-label="Stream statistics">
+              <div><span class="label">Risoluzione</span><strong id="stat-resolution">—</strong></div>
+              <div><span class="label">FPS</span><strong id="stat-fps">—</strong></div>
+              <div><span class="label">Bitrate</span><strong id="stat-bitrate">—</strong></div>
+              <div><span class="label">RTT</span><strong id="stat-rtt">—</strong></div>
+              <div><span class="label">Codec</span><strong id="stat-codec">—</strong></div>
+              <div><span class="label">Pacchetti persi</span><strong id="stat-loss">—</strong></div>
+            </div>
+          </div>
+
+          <div class="player-bar">
+            <div class="peer-summary">
+              <span class="label">Telefono</span>
+              <strong id="peer-name">Nessun telefono</strong>
+              <span id="media-hint" class="chip muted">—</span>
+              <span class="chip">Rotella: zoom · trascina: sposta</span>
+            </div>
+            <div class="button-row">
+              <button id="unmute-button" type="button" class="secondary" hidden>Attiva audio</button>
+              <button id="zoom-reset-button" type="button" class="secondary" hidden>Zoom normale</button>
+              <button id="fullscreen-button" type="button" class="secondary">Schermo intero</button>
+              <button id="stop-button" type="button" class="danger">Interrompi</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <details class="advanced">
+        <summary>Impostazioni avanzate</summary>
+      <section class="connection-bar" aria-label="Connessione al server">
+        <label class="field">
+          <span>Server</span>
+          <input
+            id="server-url"
+            type="text"
+            inputmode="url"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="ws://127.0.0.1:8787/ws"
+          />
+        </label>
+        <label class="field">
+          <span>Nome di questo schermo</span>
+          <input id="device-name" type="text" maxlength="64" autocomplete="off" />
+        </label>
+        <div class="button-row">
+          <button id="connect-button" type="button" class="primary">Connetti</button>
+          <button id="disconnect-button" type="button" class="secondary">Disconnetti</button>
+        </div>
+      </section>
+
+      <section class="logs" aria-labelledby="logs-title">
+        <div class="logs-heading">
+          <h2 id="logs-title">Registro</h2>
+          <button id="clear-log-button" type="button" class="ghost">Svuota</button>
+        </div>
+        <ol id="log-list" class="log-list" aria-live="polite"></ol>
+      </section>
+
+      </details>
+
+      <footer class="footer">
+        <span>Video e audio restano sulla tua rete locale.</span>
+        <span class="mono">smartmirror.v0.1</span>
+      </footer>
+    </div>
+
+    <script type="module" src="./dist/app.js"></script>
+  </body>
+</html>

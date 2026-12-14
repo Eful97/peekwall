@@ -1,0 +1,41 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm'
+}
+
+description = 'Device-independent SmartMirror signaling helpers (QR URI, envelope, receiver state)'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    // kotlin.test assertions run on the JUnit 5 platform.
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5:2.2.10'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // Machine-readable + human-readable counts; 0 skipped is part of the
+    // acceptance criteria, so the summary is always printed.
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+    afterSuite { descriptor, result ->
+        if (descriptor.parent == null) {
+            println "TEST-SUMMARY tests=${result.testCount} " +
+                "passed=${result.successfulTestCount} " +
+                "failed=${result.failedTestCount} " +
+                "skipped=${result.skippedTestCount}"
+        }
+    }
+}

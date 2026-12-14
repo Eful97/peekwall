@@ -1,0 +1,4 @@
+# Module-local ignore rules. The root .gitignore ignores *.jar with exceptions
+# anchored at the repository root only, so the Gradle wrapper jar needs an
+# explicit re-include for this module or `./gradlew` would be lost on clone.
+!gradle/wrapper/gradle-wrapper.jar

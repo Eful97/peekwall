@@ -1,0 +1,193 @@
+# ---------------------------------------------------------------------------
+# SmartMirror — .gitignore
+# Covers: Android (sender), Fire OS + Android TV (tv-receiver), Node/TypeScript
+#         (server + web receiver), and iOS/Xcode rules retained for Phase 2.
+# Rule of thumb: build outputs, caches, secrets, and machine-specific files are
+# never committed. Source, lockfiles, and config templates are.
+# ---------------------------------------------------------------------------
+
+# ------------------------------- OS / editor -------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+*~
+*.swp
+*.swo
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/extensions.json
+*.code-workspace
+
+# --------------------------------- Generic ---------------------------------
+*.log
+logs/
+tmp/
+temp/
+scratch/
+.cache/
+*.bak
+*.orig
+
+# -------------------------------- Android ---------------------------------
+# Gradle
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.jar
+build/
+*/build/
+**/build/outputs/apk/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+gradle.properties.bak
+
+# Android Studio / IntelliJ
+.navigation/
+captures/
+freeline/
+
+# Compiled artifacts
+*.apk
+*.aab
+*.ap_
+*.aar
+*.dex
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+# Module wrappers (android-sender/, tv-receiver/): the root-anchored exception above
+# does not match nested paths, so re-include every Gradle wrapper jar explicitly.
+!**/gradle/wrapper/gradle-wrapper.jar
+*.hprof
+*.prof
+lint/intermediates/
+lint/generated/
+lint/outputs/
+lint/tmp/
+output.json
+
+# Keystores & signing (never commit real keys)
+*.jks
+*.keystore
+!debug.keystore
+keystore.properties
+signing.properties
+
+# Native (NDK / WebRTC JNI)
+obj/
+libs/*.so
+jniLibs/**/*.so
+
+# ------------------------------- Fire OS -----------------------------------
+# Fire OS is Android underneath; Gradle/keystore rules above apply.
+# Android TV shares the same rules; only launcher/manifest assets differ.
+# Fire TV / Amazon-specific artifacts and local device config:
+*.apks
+amazon/
+.fireos/
+fire-tv.properties
+app/proguard-rules.pro.bak
+
+# ------------------------------ iOS / Xcode --------------------------------
+# Phase 2 only: there is no ios-sender/ in the MVP. Rules retained so a future
+# iOS component cannot accidentally commit build output or signing material.
+# Xcode
+build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
+*.xcuserstate
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/
+
+# CocoaPods
+Pods/
+Podfile.lock.bak
+
+# Carthage
+Carthage/Build/
+Carthage/Checkouts/
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+fastlane/.env
+
+# Provisioning & signing (never commit)
+*.mobileprovision
+*.cer
+*.p12
+*.p8
+*.pem
+*.key
+
+# ReplayKit / App Group shared data dumps
+*.xcappdata/
+BroadcastExtension/*.entitlements.bak
+
+# --------------------------- Node / TypeScript -----------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+pnpm-debug.log*
+.pnpm-store/
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+
+# Build output
+dist/
+build/
+out/
+*.tsbuildinfo
+.webpack/
+.parcel-cache/
+.next/
+.nuxt/
+
+# Test / coverage
+coverage/
+.nyc_output/
+*.lcov
+junit.xml
+test-results/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ------------------------------- Protocol ----------------------------------
+# Generated certificates for local WSS experiments
+certs/
+*.crt

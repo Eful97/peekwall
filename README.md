@@ -1,0 +1,57 @@
+<p align="center"><img src="assets/peekwall-logo.svg" alt="Peekwall" width="180"></p>
+
+<p align="center">Mirror your Android phone to your TV over the local network. No cloud, no account.</p>
+
+<p align="center"><a href="README.md">English</a> · <a href="README.it.md">Italiano</a></p>
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/tv.png" alt="TV app: PIN and QR code" width="70%">
+  <img src="docs/screenshots/phone.png" alt="Phone app" width="22%">
+</p>
+<p align="center"><img src="docs/screenshots/web.png" alt="Receiver in the browser" width="80%"></p>
+
+The app interface is currently in Italian.
+
+## Download
+
+| Device | APK |
+|---|---|
+| Phone (Android 10+) | [Peekwall-phone.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-phone.apk) |
+| Android TV / Google TV (9+) | [Peekwall-androidtv.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-androidtv.apk) |
+| Amazon Fire TV (Fire OS 7+) | [Peekwall-firetv.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-firetv.apk) |
+
+Fire TV models running **Vega OS** cannot install APKs and are not supported.
+
+## Quick start
+
+1. Install the TV app and the phone app.
+2. Connect both to the same Wi-Fi (VPN off).
+3. Open Peekwall on the TV: it shows a QR code, a PIN and its address. No computer needed.
+4. Open Peekwall on the phone, tap **Scansiona il QR** (Scan the QR) and allow screen capture.
+
+For photos, rotate the phone to fill the screen. On the TV, **OK** zooms, the arrows move around and **Back** returns to normal.
+
+## Use a computer instead of a TV
+
+Download the source code, install [Node.js](https://nodejs.org) 20+ and double-click `Avvia Peekwall.bat` (Windows). The receiver opens in your browser with QR and PIN.
+
+**iPhone / iPad** only works with a computer: install [uxplay-windows](https://github.com/leapbtw/uxplay-windows), then use Control Center → Screen Mirroring.
+
+## How it works
+
+Video and audio go straight from phone to TV over WebRTC, encrypted. The TV app (or the computer) runs a small signaling server that only pairs the two devices. Pairing needs the PIN or QR shown on the screen.
+
+## Build from source
+
+Android SDK and JDK 17 or newer:
+
+```bash
+cd android-sender && ./gradlew assembleDebug
+cd tv-receiver && ./gradlew assembleDebug
+cd server && npm install && npm test
+cd web-receiver && npm install && npm test
+```
+
+More: [architecture](docs/ARCHITECTURE.md) · [signaling protocol](docs/SIGNALING_PROTOCOL.md). Every change to the apps on `main` publishes a new [release](https://github.com/Eful97/peekwall/releases).

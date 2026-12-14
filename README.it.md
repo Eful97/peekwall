@@ -1,0 +1,57 @@
+<p align="center"><img src="assets/peekwall-logo.svg" alt="Peekwall" width="180"></p>
+
+<p align="center">Trasmetti lo schermo del telefono Android sulla TV, sulla rete di casa. Senza cloud e senza account.</p>
+
+<p align="center"><a href="README.md">English</a> · <a href="README.it.md">Italiano</a></p>
+
+## Schermate
+
+<p align="center">
+  <img src="docs/screenshots/tv.png" alt="App TV: PIN e QR" width="70%">
+  <img src="docs/screenshots/phone.png" alt="App del telefono" width="22%">
+</p>
+<p align="center"><img src="docs/screenshots/web.png" alt="Ricevitore nel browser" width="80%"></p>
+
+L’interfaccia dell’app è in italiano.
+
+## Scarica
+
+| Dispositivo | APK |
+|---|---|
+| Telefono (Android 10+) | [Peekwall-phone.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-phone.apk) |
+| Android TV / Google TV (9+) | [Peekwall-androidtv.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-androidtv.apk) |
+| Amazon Fire TV (Fire OS 7+) | [Peekwall-firetv.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-firetv.apk) |
+
+I Fire TV con **Vega OS** non permettono di installare APK e non sono supportati.
+
+## Avvio rapido
+
+1. Installa l’app sulla TV e sul telefono.
+2. Collega entrambi allo stesso Wi-Fi (VPN spenta).
+3. Apri Peekwall sulla TV: compaiono QR, PIN e indirizzo. Il computer non serve.
+4. Apri Peekwall sul telefono, premi **Scansiona il QR** e accetta la cattura dello schermo.
+
+Per le foto, ruota il telefono così riempiono lo schermo. Sulla TV **OK** ingrandisce, le frecce spostano e **Indietro** torna normale.
+
+## Usare il computer al posto della TV
+
+Scarica il codice sorgente, installa [Node.js](https://nodejs.org) 20+ e fai doppio clic su `Avvia Peekwall.bat` (Windows). Il ricevitore si apre nel browser con QR e PIN.
+
+**iPhone / iPad** funziona solo con il computer: installa [uxplay-windows](https://github.com/leapbtw/uxplay-windows), poi Centro di Controllo → Duplica schermo.
+
+## Come funziona
+
+Video e audio vanno direttamente dal telefono alla TV con WebRTC, cifrati. L’app TV (o il computer) fa girare un piccolo server che serve solo ad abbinare i due dispositivi. Per abbinarli serve il PIN o il QR mostrato sullo schermo.
+
+## Compilare dal codice
+
+Android SDK e JDK 17 o successivo:
+
+```bash
+cd android-sender && ./gradlew assembleDebug
+cd tv-receiver && ./gradlew assembleDebug
+cd server && npm install && npm test
+cd web-receiver && npm install && npm test
+```
+
+Altro: [architettura](docs/ARCHITECTURE.md) · [protocollo](docs/SIGNALING_PROTOCOL.md). Ogni modifica alle app su `main` pubblica un nuovo [rilascio](https://github.com/Eful97/peekwall/releases).
