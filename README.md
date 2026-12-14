@@ -55,3 +55,7 @@ cd web-receiver && npm install && npm test
 ```
 
 More: [architecture](docs/ARCHITECTURE.md) · [signaling protocol](docs/SIGNALING_PROTOCOL.md). Every change to the apps on `main` publishes a new [release](https://github.com/Eful97/peekwall/releases).
+
+## License
+
+[GPL-3.0](LICENSE). You may use and modify the code; if you distribute a modified version, you must publish its source under the same license.
