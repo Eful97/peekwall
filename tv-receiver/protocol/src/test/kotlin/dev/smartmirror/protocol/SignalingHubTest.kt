@@ -20,7 +20,12 @@ class SignalingHubTest {
     }
 
     private var now = 1_000L
-    private val hub = SignalingHub(clock = { now }, qrUri = { room, code -> "uri:$room:$code" })
+    private val scheduled = ArrayList<() -> Unit>()
+    private val hub = SignalingHub(
+        clock = { now },
+        qrUri = { room, code -> "uri:$room:$code" },
+        schedule = { _, task -> scheduled += task },
+    )
 
     private fun message(type: String, vararg fields: Pair<String, JsonValue>) =
         Envelope.client(type, jsonObject(*fields)).toJsonString()
@@ -157,5 +162,32 @@ class SignalingHubTest {
         hub.onOpen(silent)
         hub.onMessage(silent, message("ping"))
         assertEquals("BAD_MESSAGE", silent.last("error").string("code"))
+    }
+
+    @Test
+    fun `a phone that never offers is dropped and the same PIN still works`() {
+        val (tv, phone) = paired()
+        scheduled[0]()
+        assertEquals("NOT_PAIRED", phone.last("error").string("code"))
+        assertEquals("timeout", tv.last("peer-left").string("reason"))
+
+        val welcome = tv.last("welcome")
+        pairByPin(phone, welcome.string("roomId")!!, welcome.string("pin")!!)
+        assertTrue(phone.last("pair-result").boolean("ok")!!)
+    }
+
+    @Test
+    fun `the offer deadline leaves a started session and later sessions alone`() {
+        val (tv, phone) = paired()
+        hub.onMessage(phone, message("create-offer", "sdp" to jsonString("o")))
+        scheduled[0]()
+        assertTrue(tv.received.none { it.type == "peer-left" })
+
+        hub.onClose(phone)
+        val other = connect("sender")
+        val welcome = tv.last("welcome")
+        pairByPin(other, welcome.string("roomId")!!, welcome.string("pin")!!)
+        scheduled[0]()
+        assertTrue(other.received.none { it.type == "error" })
     }
 }

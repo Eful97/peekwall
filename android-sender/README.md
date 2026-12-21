@@ -27,13 +27,17 @@ the server, or either receiver.
 
 ### User flow
 
-1. Start the receiver on the TV. It shows a room, a 4-digit PIN, and a QR code.
-2. On the phone, enter the server IP (default port 8787) and tap **Find rooms**
-   (this is a sender `join`; the server answers `welcome {rooms[]}`).
-3. Pick the room, type the PIN and tap **Pair with PIN**, or tap **Scan QR code**.
-4. Tap **Start mirroring** and accept the system screen-capture prompt.
-5. The sender pairs, sends `create-offer`, and the TV shows the screen.
-6. **Stop** sends `bye`, releases capture, and removes the notification.
+1. Start the receiver on the TV. It shows a 4-digit PIN and a QR code.
+2. On the phone, tap the TV found on the Wi-Fi and type the PIN, scan the QR code, or
+   enter the address by hand.
+3. The sender joins and pairs. A wrong PIN is asked again; nothing is captured yet.
+4. Accept the system screen-capture prompt. The sender sends `create-offer` and the TV
+   shows the screen.
+5. If the network drops, the sender pairs again with the same secret for up to
+   `RECONNECT_GRACE` (60 s), without a new prompt.
+6. **Stop** (app, notification or quick settings tile), leaving the TV app, or a failed
+   reconnection all go through `SenderController.stop()`: `bye`, capture released,
+   notification removed.
 
 Connection state is always visible as `idle → joined → paired → negotiating → streaming
 → closed` (ARCHITECTURE §3).
@@ -78,7 +82,7 @@ Install and launch:
 
 ```powershell
 adb install -r app\build\outputs\apk\debug\app-debug.apk
-adb shell am start -n com.smartmirror.sender/.MainActivity
+adb shell am start -n io.github.eful97.peekwall/com.smartmirror.sender.MainActivity
 ```
 
 Capture the sender's log while testing:
@@ -170,7 +174,7 @@ connect ──ws://host:8787/ws (Sec-WebSocket-Protocol: smartmirror.v0.1)──
 | 7 | Ignore unknown fields/types | `EnvelopeCodec.decode`, `RtcClient.handleEnvelope` (default branch) |
 | 8 | `bye` on user stop and capture revocation | `RtcClient.stop`, `ScreenCaptureService.projectionCallback` |
 | 9 | Never log `pin`/`code` at info level | only room ids/methods are logged |
-| 10 | Survive `peer-left`, offer re-pair | `RtcClient.handlePeerLeft` returns to `joined`, keeps capture tracks |
+| 10 | Survive `peer-left`, offer re-pair | `peer-left` ends the capture (nobody is watching) and returns to the home screen; network loss re-pairs automatically (`SenderController.reconnect`) |
 
 ---
 

@@ -14,7 +14,7 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'dev.smartmirror.tv'
+        applicationId 'io.github.eful97.peekwall.tv'
         minSdk 28          // Fire OS 7 (API 28) and Android TV 9 (API 28)
         targetSdk 36
         // Set by the release workflow.
@@ -27,12 +27,10 @@ android {
     productFlavors {
         fireOs {
             dimension 'target'
-            applicationIdSuffix '.fireos'
             versionNameSuffix '-fireos'
         }
         androidTv {
             dimension 'target'
-            applicationIdSuffix '.androidtv'
             versionNameSuffix '-androidtv'
         }
     }
@@ -54,7 +52,10 @@ android {
         }
         release {
             signingConfig signingConfigs.findByName('release')
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            // Real TVs only; debug builds keep the emulator ABIs.
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -69,7 +70,14 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    lint {
+        // The launcher entry lives in src/androidTv; lint only looks at src/main.
+        disable 'MissingLeanbackLauncher'
+    }
+
     packaging {
+        // Compressed in the APK: people download it by hand from GitHub.
+        jniLibs { useLegacyPackaging true }
         resources {
             excludes += ['/META-INF/{AL2.0,LGPL2.1}']
         }

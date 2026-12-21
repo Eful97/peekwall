@@ -7,7 +7,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.smartmirror.sender"
+        applicationId = "io.github.eful97.peekwall"
         // AudioPlaybackCapture (used for the audio track) is Android 10 / API 29.
         minSdk = 29
         targetSdk = 36
@@ -36,7 +36,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Real phones only; debug builds keep the emulator ABIs.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -44,7 +47,13 @@ android {
         }
     }
 
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     packaging {
+        // Compressed in the APK: people download it by hand from GitHub.
+        jniLibs.useLegacyPackaging = true
         resources.excludes += setOf(
             "META-INF/DEPENDENCIES",
             "META-INF/LICENSE*",

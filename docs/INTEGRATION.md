@@ -112,8 +112,8 @@ component directories plus the two root files are present; nothing is missing.
 | TV receiver, Fire OS flavor | `tv-receiver/app/build/outputs/apk/fireOs/debug/app-fireOs-debug.apk` | 47,900,685 | 47.9 MB (45.7 MiB) | 2026-11-11 09:06:48 |
 | TV receiver, Android TV flavor | `tv-receiver/app/build/outputs/apk/androidTv/debug/app-androidTv-debug.apk` | 47,900,849 | 47.9 MB (45.7 MiB) | 2026-11-11 09:06:48 |
 
-Application IDs: sender `com.smartmirror.sender`; TV `dev.smartmirror.tv.fireos.debug`
-(Fire OS) and `dev.smartmirror.tv.androidtv.debug` (Android TV). These are debug
+Application IDs: sender `io.github.eful97.peekwall`; TV `io.github.eful97.peekwall.tv`
+(both flavors, plus `.debug` in debug builds). The artifacts listed here are debug
 builds: not signed for store distribution and not yet exercised on hardware. The
 sender APK that includes the Task 7 audio bridge is 56,906,281 bytes, SHA-256
 `dadf429eb46d9666ae07417329cf926c4553bb2e579abc1cbe59733b14743268`.
@@ -178,7 +178,7 @@ connect. The pairing screen shows the PIN, room id, code, and QR.
 
 ```bash
 adb install -r android-sender/app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.smartmirror.sender/.MainActivity
+adb shell am start -n io.github.eful97.peekwall/com.smartmirror.sender.MainActivity
 ```
 
 On the phone: enter the server IP, tap **Find rooms**, select the room, then either
@@ -232,7 +232,7 @@ latency, and CPU while decoding. These are the open items in §5.
 | 4 | Browser media path is not automated | `RTCPeerConnection`, autoplay/unmute, and rendering are only covered manually | `web-receiver/README.md` "Browser/WebRTC limitation"; no headless browser in this environment | Execute §4 with the web receiver; future: Playwright/WebRTC e2e. |
 | 5 | Sender and TV use different WebRTC prebuilts | Sender `137.7151.05`, TV `125.6422.07`; only standard SDP is shared, so mismatch risk is low but untested on hardware | `android-sender/app/build.gradle.kts`; `tv-receiver/app/build.gradle` | Validate on device; align versions in a later integration task if issues appear. |
 | 6 | Android/TV suites are pure JVM | No instrumented tests, no MediaProjection/MediaCodec/`org.webrtc` runtime coverage | Test result directories contain only `testDebugUnitTest` / `:protocol` results | Add device/emulator instrumentation once hardware is available. |
-| 7 | mDNS discovery not implemented | Server address must be typed once on the TV keypad | `tv-receiver/README.md` "Known limitations" | Optional v0.2 item; QR/PIN remain authoritative. |
+| 7 | mDNS only on the TV app | The computer receiver is not listed on the phone | `TvAdvertiser.kt`, `TvDiscovery.kt` | Use its QR code; QR/PIN remain authoritative. |
 | 8 | Gallery mode not started | Photos/clips still go through the 720p mirror | Root README roadmap item 6 | Post-MVP. |
 
 **Audio implementation note (Task 7):** the earlier v0.1 blocker was that the stock

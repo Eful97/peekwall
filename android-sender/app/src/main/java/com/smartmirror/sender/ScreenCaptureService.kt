@@ -20,7 +20,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.smartmirror.sender.protocol.ByeReasons
-import com.smartmirror.sender.protocol.Protocol
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,53 +47,20 @@ class ScreenCaptureService : Service() {
         private const val CHANNEL_ID = "smartmirror_capture"
         private const val NOTIFICATION_ID = 0x5C12
 
-        const val ACTION_START = "com.smartmirror.sender.action.START_CAPTURE"
-        const val ACTION_STOP = "com.smartmirror.sender.action.STOP"
+        private const val ACTION_START = "com.smartmirror.sender.action.START_CAPTURE"
+        private const val ACTION_STOP = "com.smartmirror.sender.action.STOP"
 
         private const val EXTRA_RESULT_CODE = "result_code"
         private const val EXTRA_RESULT_DATA = "result_data"
-        private const val EXTRA_HOST = "host"
-        private const val EXTRA_PORT = "port"
-        private const val EXTRA_ROOM = "room"
-        private const val EXTRA_PIN = "pin"
-        private const val EXTRA_CODE = "code"
 
-        /** Hand the consent result to the service; capture + session start here. */
-        fun startCapture(context: Context, resultCode: Int, data: Intent, request: StreamRequest) {
+        /** Hand the consent result to the service. The session is already paired. */
+        fun startCapture(context: Context, resultCode: Int, data: Intent) {
             val intent = Intent(context, ScreenCaptureService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_RESULT_CODE, resultCode)
                 putExtra(EXTRA_RESULT_DATA, data)
             }
-            request.writeTo(intent)
             ContextCompat.startForegroundService(context, intent)
-        }
-
-        /** User pressed Stop: send `bye`, release capture, remove the notification. */
-        fun stop(context: Context) {
-            val intent = Intent(context, ScreenCaptureService::class.java).apply {
-                action = ACTION_STOP
-            }
-            context.startService(intent)
-        }
-
-        private fun StreamRequest.writeTo(intent: Intent) {
-            intent.putExtra(EXTRA_HOST, host)
-            intent.putExtra(EXTRA_PORT, port)
-            roomId?.let { intent.putExtra(EXTRA_ROOM, it) }
-            pin?.let { intent.putExtra(EXTRA_PIN, it) }
-            qrCode?.let { intent.putExtra(EXTRA_CODE, it) }
-        }
-
-        private fun readRequest(intent: Intent): StreamRequest? {
-            val host = intent.getStringExtra(EXTRA_HOST) ?: return null
-            return StreamRequest(
-                host = host,
-                port = intent.getIntExtra(EXTRA_PORT, Protocol.PORT),
-                roomId = intent.getStringExtra(EXTRA_ROOM),
-                pin = intent.getStringExtra(EXTRA_PIN),
-                qrCode = intent.getStringExtra(EXTRA_CODE),
-            )
         }
     }
 
@@ -102,22 +68,19 @@ class ScreenCaptureService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var projection: MediaProjection? = null
-    private var request: StreamRequest? = null
-    private var tearingDown = false
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
-            if (tearingDown) return
             Log.i(TAG, "MediaProjection stopped by the system/user")
             // §10.8: capture revocation ends the room with `bye`.
-            stopStreaming(ByeReasons.CAPTURE_REVOKED)
-            stopSelf()
+            SenderController.stop(ByeReasons.CAPTURE_REVOKED)
         }
     }
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        SenderController.onStopped = ::finish
         scope.launch {
             SenderController.state.collectLatest { state ->
                 if (projection != null) updateNotification(state)
@@ -135,41 +98,28 @@ class ScreenCaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                readRequest(intent)?.let { request = it }
                 // Must be foreground before getMediaProjection() on API 34+.
-                startForegroundCompat(getString(R.string.notification_preparing))
+                try {
+                    startForegroundCompat(getString(R.string.notification_preparing))
+                } catch (exception: SecurityException) {
+                    // Android redelivers the intent if the process died: its consent is spent.
+                    Log.w(TAG, "stale capture request", exception)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 beginCapture(intent)
             }
 
-            ACTION_STOP -> {
-                stopStreaming(ByeReasons.USER_STOPPED)
-                SenderController.releaseCapture()
-                stopForegroundCompat()
-                stopSelf()
-            }
-
-            null -> Unit
+            ACTION_STOP -> SenderController.stop()
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         scope.cancel()
-        tearingDown = true
+        SenderController.onStopped = null
         SenderController.onServiceDestroyed()
-        projection?.let { active ->
-            try {
-                active.unregisterCallback(projectionCallback)
-            } catch (exception: Exception) {
-                Log.w(TAG, "unregisterCallback failed", exception)
-            }
-            try {
-                active.stop()
-            } catch (exception: Exception) {
-                Log.w(TAG, "projection.stop failed", exception)
-            }
-        }
-        projection = null
+        releaseProjection()
         super.onDestroy()
     }
 
@@ -179,64 +129,44 @@ class ScreenCaptureService : Service() {
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
         @Suppress("DEPRECATION")
         val resultData = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
-        if (resultCode != Activity.RESULT_OK || resultData == null) {
-            Log.w(TAG, "no projection consent result")
-            SenderController.stop(ByeReasons.ERROR)
-            stopSelf()
-            return
-        }
-
-        val manager = getSystemService(MediaProjectionManager::class.java)
         val active = try {
-            manager.getMediaProjection(resultCode, resultData)
+            resultData?.let { getSystemService(MediaProjectionManager::class.java).getMediaProjection(resultCode, it) }
         } catch (exception: Exception) {
             Log.e(TAG, "getMediaProjection failed", exception)
             null
         }
-        if (active == null) {
-            SenderController.stop(ByeReasons.ERROR)
-            stopSelf()
-            return
-        }
-
-        projection = active
         // Before createVirtualDisplay on every API level (mandatory on 34+).
-        active.registerCallback(projectionCallback, mainHandler)
+        active?.registerCallback(projectionCallback, mainHandler)
+        projection = active
 
-        // Connect/pair first: capture tracks are created from the *final* client's
-        // factory, so startSession must not replace that client afterwards.
-        request?.let { SenderController.startSession(this, it) }
-            ?: Log.w(TAG, "capture started without a stream request")
-
-        if (!SenderController.startCapture(this, active)) {
-            Log.e(TAG, "capture failed to start")
-            stopStreaming(ByeReasons.ERROR)
-            stopSelf()
+        if (active == null || !SenderController.startCapture(this, active)) {
+            // An error that ended the session meanwhile already has its own message.
+            if (SenderController.state.value.phase == Phase.IDLE) {
+                finish()
+            } else {
+                SenderController.stop(ByeReasons.ERROR, R.string.error_capture_denied)
+            }
             return
         }
-
         updateNotification(SenderController.state.value)
     }
 
-    private fun stopStreaming(reason: String) {
-        if (tearingDown) return
-        tearingDown = true
-        Log.i(TAG, "stopStreaming($reason)")
-        SenderController.stop(reason)
-        projection?.let { active ->
-            try {
-                active.unregisterCallback(projectionCallback)
-            } catch (exception: Exception) {
-                Log.w(TAG, "unregisterCallback failed", exception)
-            }
-            try {
-                active.stop()
-            } catch (exception: Exception) {
-                Log.w(TAG, "projection.stop failed", exception)
-            }
-        }
+    /** The session is over: give the projection back and disappear. */
+    private fun finish() {
+        releaseProjection()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun releaseProjection() {
+        val active = projection ?: return
         projection = null
-        stopForegroundCompat()
+        try {
+            active.unregisterCallback(projectionCallback)
+            active.stop()
+        } catch (exception: Exception) {
+            Log.w(TAG, "projection release failed", exception)
+        }
     }
 
     private fun startForegroundCompat(text: String) {
@@ -248,15 +178,10 @@ class ScreenCaptureService : Service() {
         )
     }
 
-    private fun stopForegroundCompat() {
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-    }
-
     private fun updateNotification(state: SenderUiState) {
-        val host = request?.host ?: return
-        val text = when (state.connection) {
-            com.smartmirror.sender.state.ConnectionState.STREAMING ->
-                getString(R.string.notification_text, host)
+        val text = when (state.phase) {
+            Phase.LIVE -> getString(R.string.live_on, state.screenName ?: getString(R.string.screen_generic))
+            Phase.RECONNECTING -> getString(R.string.phase_reconnecting)
             else -> getString(R.string.notification_preparing)
         }
         val manager = getSystemService(NotificationManager::class.java) ?: return
@@ -270,11 +195,18 @@ class ScreenCaptureService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val stopIntent = PendingIntent.getService(
+            this,
+            0,
+            Intent(this, ScreenCaptureService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_smartmirror)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(text)
             .setContentIntent(contentIntent)
+            .addAction(0, getString(R.string.action_stop), stopIntent)
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
