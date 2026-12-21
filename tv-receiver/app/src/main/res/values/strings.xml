@@ -1,4 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Peekwall</string>
+    <string name="app_name" translatable="false">Peekwall</string>
+    <string name="step_wifi">Connect phone and TV to the same Wi-Fi</string>
+    <string name="step_open">Open Peekwall on your phone</string>
+    <string name="step_pair">Pick this TV and enter the PIN, or scan the QR</string>
+    <string name="this_tv">This TV: %1$s</string>
+    <string name="this_tv_address">This TV: %1$s  ·  %2$s</string>
+    <string name="pin_label">PIN</string>
+    <string name="qr_caption">Scan with the Peekwall app</string>
+    <string name="qr_description">Pairing QR code</string>
+    <string name="new_code">New code</string>
+    <string name="preparing_code">Preparing the code…</string>
+    <string name="ready">Ready: connect your phone</string>
+    <string name="no_network">Connect the TV to your network</string>
+    <string name="server_failed">Peekwall could not start: close the app and open it again</string>
+    <string name="connected_to">Connected to %1$s</string>
+    <string name="waiting_video_from">Connected to %1$s, waiting for the video…</string>
+    <string name="waiting_video">Waiting for the phone’s video…</string>
+    <string name="starting_video">Starting the video…</string>
+    <string name="live">Live</string>
+    <string name="video_interrupted">Connection interrupted, waiting for the phone…</string>
+    <string name="ended">Mirroring ended</string>
+    <string name="ended_new_code">Mirroring ended, preparing a new code</string>
+    <string name="phone_lost">Phone disconnected: it will reconnect by itself, or use the PIN again</string>
+    <string name="phone_stopped">The phone stopped mirroring</string>
+    <string name="retrying">Connection interrupted, retrying in %1$d s</string>
+    <string name="update_required">This version is not compatible: update Peekwall</string>
+    <string name="too_many_attempts">Too many attempts. New PIN usable in %1$d s</string>
+    <string name="code_expired">Code expired, preparing a new one</string>
+    <string name="video_failed">The video could not start: try again from the phone</string>
+    <string name="generic_error">Something went wrong: try again from the phone</string>
+    <string name="generic_phone">phone</string>
+    <string name="zoom_hint">OK: zoom  ·  Arrows: move  ·  Back: exit</string>
+    <string name="stats_waiting">Statistics: waiting for the video…</string>
 </resources>

@@ -32,6 +32,7 @@ tv-receiver/
 │       │   ├── kotlin/dev/smartmirror/tv/
 │       │   │   ├── MainActivity.kt   # view tree, lifecycle, DPAD routing
 │       │   │   ├── RtcReceiver.kt    # WebSocket client + PeerConnection answer
+│       │   │   ├── TvAdvertiser.kt   # mDNS announcement
 │       │   │   ├── PairingScreen.kt  # PIN + QR + TV address
 │       │   │   ├── QrRenderer.kt     # smartmirror://pair URI → bitmap
 │       │   │   ├── StatsOverlay.kt   # getStats overlay (resolution/bitrate/RTT)
@@ -84,15 +85,15 @@ Android TV:
 
 ```bash
 adb install -r app/build/outputs/apk/androidTv/debug/app-androidTv-debug.apk
-adb shell am start -n dev.smartmirror.tv.androidtv.debug/dev.smartmirror.tv.MainActivity
+adb shell am start -n io.github.eful97.peekwall.tv.debug/dev.smartmirror.tv.MainActivity
 ```
 
 Application ids (`debug` suffix is added by the debug build type):
 
 | Flavor | applicationId |
 |---|---|
-| `fireOs` | `dev.smartmirror.tv.fireos.debug` |
-| `androidTv` | `dev.smartmirror.tv.androidtv.debug` |
+| `fireOs` | `io.github.eful97.peekwall.tv.debug` |
+| `androidTv` | `io.github.eful97.peekwall.tv.debug` |
 
 ## DPAD flow
 
@@ -169,8 +170,8 @@ Compiling and packaging both APKs (done in this task) is **not** hardware eviden
 
 ## Known limitations (v0.1)
 
-- mDNS discovery (`_smartmirror._tcp.local`) is not implemented on the receiver; the
-  phone gets the TV address from the QR, or the user types it for PIN pairing.
+- Discovery (`_smartmirror._tcp`, `TvAdvertiser.kt`) needs multicast on the router;
+  without it the phone uses the QR, or the address typed by the user.
 - `ws://` only (protocol §2); WSS with a pinned certificate is a v0.2 item.
 - No device authentication beyond the short-lived PIN/QR; the TV shows the sender's
   device name after pairing so a user can spot an unexpected session.

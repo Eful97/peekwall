@@ -234,9 +234,9 @@ therefore the **recommended** path and the one automated tests use.
 
 ### 4.3 Optional mDNS discovery
 
-The receiver advertises `_smartmirror._tcp.local` with TXT records `v`, `room`,
-`name`, `role`, `pair`, and `proto` (plus the real port). Senders may use it to
-populate the room list without asking the server. Neither `pin` nor `code` is
+The TV app advertises `_smartmirror._tcp.local` with TXT records `v` and `role` (plus
+the real port) while it is on screen; the instance name is the TV's own name. The phone
+lists what it finds. Neither `pin` nor `code` is
 published by default: doing so would let any device on the LAN pair without seeing the
 TV, destroying the proximity property. mDNS is a convenience only — if it fails
 (common on guest/isolated APs), PIN + QR still work. See the protocol doc §7.2 for the
@@ -296,8 +296,9 @@ Key decisions:
 | Failure | Behavior |
 |---|---|
 | Signaling server dies mid-stream | Media continues (no dependency). Reconnect attempts fail gracefully; receiver shows "stream continues, control lost". |
-| Wi-Fi drop | `connectionState → disconnected`; receiver holds the last frame, shows a spinner; sender retries ICE restart once, then reconnects signaling and re-pairs. |
+| Wi-Fi drop | `connectionState → disconnected`; receiver holds the last frame until the sender's socket times out; the sender reconnects signaling and re-pairs with the same secret for up to `RECONNECT_GRACE` (60 s), then ends the session. |
 | TV stick overheating/throttling (Fire TV Stick, Chromecast-class) | Sender adapts bitrate down; if `framesDropped` stays high for 5 s, drop to 540p. |
+| User leaves the TV app | The TV ends the session with `bye`, so the phone stops capturing. |
 | Phone locked / user backgrounds app | Android sender runs a foreground service so capture survives app switching (mandatory). |
 | Receiver CPU too slow | TV hardware decoder handles H.264; VP8 fallback may be software-decoded and should be avoided where possible. |
 | Two phones try to pair | Second `pair-pin` while room is paired → `error {code:"ROOM_BUSY"}`. |

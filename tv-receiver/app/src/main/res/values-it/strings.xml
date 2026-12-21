@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="step_wifi">Collega telefono e TV allo stesso Wi-Fi</string>
+    <string name="step_open">Apri Peekwall sul telefono</string>
+    <string name="step_pair">Scegli questa TV e inserisci il PIN, o inquadra il QR</string>
+    <string name="this_tv">Questa TV: %1$s</string>
+    <string name="this_tv_address">Questa TV: %1$s  ·  %2$s</string>
+    <string name="pin_label">PIN</string>
+    <string name="qr_caption">Inquadra con l’app Peekwall</string>
+    <string name="qr_description">Codice QR per il collegamento</string>
+    <string name="new_code">Nuovo codice</string>
+    <string name="preparing_code">Preparo il codice…</string>
+    <string name="ready">Pronto: collega il telefono</string>
+    <string name="no_network">Collega la TV alla rete</string>
+    <string name="server_failed">Peekwall non riesce ad avviarsi: chiudi e riapri l’app</string>
+    <string name="connected_to">Collegato a %1$s</string>
+    <string name="waiting_video_from">Collegato a %1$s, in attesa del video…</string>
+    <string name="waiting_video">In attesa del video del telefono…</string>
+    <string name="starting_video">Avvio del video…</string>
+    <string name="live">In diretta</string>
+    <string name="video_interrupted">Connessione interrotta, attendo il telefono…</string>
+    <string name="ended">Trasmissione terminata</string>
+    <string name="ended_new_code">Trasmissione terminata, preparo un nuovo codice</string>
+    <string name="phone_lost">Telefono scollegato: si ricollega da solo, oppure usa di nuovo il PIN</string>
+    <string name="phone_stopped">Il telefono ha interrotto</string>
+    <string name="retrying">Collegamento interrotto, riprovo tra %1$d s</string>
+    <string name="update_required">Versione non compatibile: aggiorna Peekwall</string>
+    <string name="too_many_attempts">Troppi tentativi. Nuovo PIN utilizzabile tra %1$d s</string>
+    <string name="code_expired">Codice scaduto, ne preparo uno nuovo</string>
+    <string name="video_failed">Il video non si avvia: riprova dal telefono</string>
+    <string name="generic_error">Qualcosa è andato storto: riprova dal telefono</string>
+    <string name="generic_phone">telefono</string>
+    <string name="zoom_hint">OK: ingrandisci  ·  Frecce: sposta  ·  Indietro: esci</string>
+    <string name="stats_waiting">Statistiche: in attesa del video…</string>
+</resources>

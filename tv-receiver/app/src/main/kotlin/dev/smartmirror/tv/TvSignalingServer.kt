@@ -27,7 +27,7 @@ class TvSignalingServer(
 
     init {
         isReuseAddr = true
-        connectionLostTimeout = 30 // seconds: drops a phone that vanished from the Wi-Fi
+        connectionLostTimeout = 10 // seconds: a phone that lost the Wi-Fi frees its place soon enough to come back
     }
 
     private class Peer(private val socket: WebSocket) : HubPeer {

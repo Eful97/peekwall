@@ -30,6 +30,7 @@ class MainActivity : Activity(), RtcReceiver.Listener {
     private var receiver: RtcReceiver? = null
     private var streaming = false
     private lateinit var server: TvSignalingServer
+    private lateinit var advertiser: TvAdvertiser
     private var lanIp: String? = null
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -44,26 +45,42 @@ class MainActivity : Activity(), RtcReceiver.Listener {
 
         buildUi()
         pairing.onRotateRequested = { receiver?.rotateQr() }
+        advertiser = TvAdvertiser(this)
         lanIp = TvSignalingServer.lanAddress()
         pairing.updateServer(lanIp.orEmpty(), Protocol.SIGNALING_PORT)
-        pairing.clearPairing("Preparo il codice\u2026")
+        pairing.clearPairing(getString(R.string.preparing_code))
 
-        val hub = SignalingHub(qrUri = { room, code ->
-            TvSignalingServer.lanAddress()?.let {
-                QrRenderer.buildPairUri(it, Protocol.SIGNALING_PORT, room, code, FlavorConfig.DEFAULT_DEVICE_NAME)
-            }
-        })
+        val hub = SignalingHub(
+            qrUri = { room, code ->
+                TvSignalingServer.lanAddress()?.let {
+                    QrRenderer.buildPairUri(it, Protocol.SIGNALING_PORT, room, code, BuildInfo.deviceName(this))
+                }
+            },
+            schedule = { delayMs, task -> window.decorView.postDelayed(task, delayMs) },
+        )
         server = TvSignalingServer(
             hub,
             onReady = { runOnUiThread { if (!isDestroyed) startReceiver() } },
             onFailed = {
                 runOnUiThread {
-                    pairing.setStatus("Non riesco ad avviare il collegamento: chiudi e riapri l'app", isError = true)
+                    pairing.setStatus(getString(R.string.server_failed), isError = true)
                 }
             },
         )
         server.start()
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        advertiser.start()
+    }
+
+    /** Home or another app: nobody is watching, so the phone must stop capturing. */
+    override fun onStop() {
+        advertiser.stop()
+        receiver?.endSessionIfActive()
+        super.onStop()
     }
 
     private fun buildUi() {
@@ -112,9 +129,9 @@ class MainActivity : Activity(), RtcReceiver.Listener {
             listener = this,
             serverHost = "127.0.0.1",
             serverPort = Protocol.SIGNALING_PORT,
-            deviceName = FlavorConfig.DEFAULT_DEVICE_NAME,
+            deviceName = BuildInfo.deviceName(this),
             platform = platform,
-            appVersion = BuildInfo.APP_VERSION,
+            appVersion = BuildInfo.version(this),
             model = Build.MODEL,
         )
         receiver = created
@@ -132,7 +149,7 @@ class MainActivity : Activity(), RtcReceiver.Listener {
         lanIp = TvSignalingServer.lanAddress()
         pairing.updateServer(lanIp.orEmpty(), Protocol.SIGNALING_PORT)
         pairing.updatePairing(info)
-        if (lanIp == null) pairing.setStatus("Collega la TV alla rete", isError = true)
+        if (lanIp == null) pairing.setStatus(getString(R.string.no_network), isError = true)
     }
 
     override fun onPairingCleared(status: String) {
@@ -151,13 +168,13 @@ class MainActivity : Activity(), RtcReceiver.Listener {
 
     override fun onPeerJoined(deviceName: String) {
         // Trust boundary (ARCHITECTURE §1): name the device that just paired.
-        pairing.setStatus("Collegato a $deviceName")
-        player.showPlaceholder("Collegato a $deviceName, in attesa del video\u2026")
+        pairing.setStatus(getString(R.string.connected_to, deviceName))
+        player.showPlaceholder(getString(R.string.waiting_video_from, deviceName))
     }
 
     override fun onPeerLeft(reason: PeerLeftReason?) {
         showPlayer(false)
-        pairing.setStatus("Trasmissione terminata")
+        pairing.setStatus(getString(R.string.ended))
     }
 
     override fun onVideoTrack(track: VideoTrack?) {
@@ -200,7 +217,7 @@ class MainActivity : Activity(), RtcReceiver.Listener {
                 if (streaming) {
                     receiver?.endSession()
                     showPlayer(false)
-                    pairing.setStatus("Trasmissione terminata, preparo un nuovo codice")
+                    pairing.setStatus(getString(R.string.ended_new_code))
                     return true
                 }
             }

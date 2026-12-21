@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.annotation.RequiresPermission
 import androidx.core.content.ContextCompat
 
 /**
@@ -146,6 +147,7 @@ class PlaybackAudioCapture(
         unregisterPlaybackCallback()
     }
 
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     private fun buildRecord(): AudioRecord {
         val configuration = AudioPlaybackCaptureConfiguration.Builder(projection)
             .addMatchingUsage(AudioAttributes.USAGE_MEDIA)

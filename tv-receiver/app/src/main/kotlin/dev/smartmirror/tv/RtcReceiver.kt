@@ -142,10 +142,20 @@ class RtcReceiver(
         }
         teardownPeerConnection()
         stateMachine.onBye()
-        listener.onPairingCleared("Trasmissione terminata, preparo un nuovo codice")
+        listener.onPairingCleared(appContext.getString(R.string.ended_new_code))
         // bye destroys the room but keeps the old socket joined; a second join on it
         // is rejected, so a fresh room needs a fresh socket.
         reconnectForNewRoom()
+    }
+
+    /** The TV app left the screen: end whatever a phone is doing here. */
+    fun endSessionIfActive() {
+        if (stateMachine.state == ReceiverState.PAIRED ||
+            stateMachine.state == ReceiverState.NEGOTIATING ||
+            stateMachine.state == ReceiverState.STREAMING
+        ) {
+            endSession()
+        }
     }
 
     fun requestQrRefresh() {
@@ -189,7 +199,7 @@ class RtcReceiver(
             .build()
 
         Log.i(TAG, "Connecting to $url")
-        listener.onStateChanged(stateMachine.state, "Preparo il codice\u2026")
+        listener.onStateChanged(stateMachine.state, appContext.getString(R.string.preparing_code))
         webSocket = httpClient.newWebSocket(request, socketListener)
     }
 
@@ -221,7 +231,7 @@ class RtcReceiver(
                 this@RtcReceiver.webSocket = null
                 if (userClosed) {
                     stateMachine.onSocketClosed()
-                    listener.onStateChanged(ReceiverState.CLOSED, "Disconnesso")
+                    listener.onStateChanged(ReceiverState.CLOSED, appContext.getString(R.string.ended))
                     return@post
                 }
                 if (code == 1008) {
@@ -230,10 +240,10 @@ class RtcReceiver(
                     // onServerError()/Envelope.parse() means "update required".
                     if (stateMachine.state == ReceiverState.CLOSED) {
                         listener.onError(
-                            "Il server ha rifiutato la TV: aggiorna l'app.",
+                            appContext.getString(R.string.update_required),
                             fatal = true,
                         )
-                        listener.onStateChanged(ReceiverState.CLOSED, "Aggiornamento necessario")
+                        listener.onStateChanged(ReceiverState.CLOSED, appContext.getString(R.string.update_required))
                     } else {
                         scheduleReconnect("server closed the socket (1008)")
                     }
@@ -259,7 +269,7 @@ class RtcReceiver(
         reconnectScheduled = true
         val delayMs = (1_000L shl reconnectAttempt.coerceAtMost(4)).coerceAtMost(15_000L)
         reconnectAttempt++
-        listener.onStateChanged(stateMachine.state, "Collegamento interrotto, riprovo tra ${delayMs / 1000} s")
+        listener.onStateChanged(stateMachine.state, appContext.getString(R.string.retrying, delayMs / 1000))
         mainHandler.postDelayed({
             reconnectScheduled = false
             if (!userClosed) connect()
@@ -296,10 +306,10 @@ class RtcReceiver(
         when (val parsed = Envelope.parse(raw)) {
             is EnvelopeParseResult.Failure -> {
                 Log.w(TAG, "Rejected frame: ${parsed.code.wire} ${parsed.message}")
-                listener.onError(parsed.message, parsed.fatal)
+                listener.onError(appContext.getString(R.string.generic_error), parsed.fatal)
                 if (parsed.fatal) {
                     stateMachine.onFatalError()
-                    listener.onStateChanged(ReceiverState.CLOSED, parsed.message)
+                    listener.onStateChanged(ReceiverState.CLOSED, appContext.getString(R.string.update_required))
                     webSocket?.close(parsed.closeCode ?: 1008, "fatal")
                 }
             }
@@ -315,7 +325,7 @@ class RtcReceiver(
                     dispatch(envelope)
                 } catch (exception: Exception) {
                     Log.w(TAG, "Malformed payload for '${envelope.type}'", exception)
-                    listener.onError("Messaggio non valido dal telefono (${envelope.type})", fatal = false)
+                    listener.onError(appContext.getString(R.string.generic_error), fatal = false)
                 }
             }
         }
@@ -362,10 +372,10 @@ class RtcReceiver(
             // Conformance #2: a receiver must never accept roomId:null.
             if (welcomeRoomRetries < 1) {
                 welcomeRoomRetries++
-                listener.onError("Codice non creato, riprovo", fatal = false)
+                listener.onError(appContext.getString(R.string.preparing_code), fatal = false)
                 reconnectForNewRoom()
             } else {
-                listener.onError("Codice non creato", fatal = true)
+                listener.onError(appContext.getString(R.string.server_failed), fatal = true)
                 stateMachine.onFatalError()
                 webSocket?.close(1008, "invalid welcome")
             }
@@ -382,7 +392,7 @@ class RtcReceiver(
             teardownPeerConnection()
         }
         stateMachine.onJoined()
-        listener.onStateChanged(ReceiverState.JOINED, "Pronto: collega il telefono")
+        listener.onStateChanged(ReceiverState.JOINED, appContext.getString(R.string.ready))
         listener.onPairing(
             PairingInfo(
                 roomId = roomId,
@@ -397,11 +407,12 @@ class RtcReceiver(
     private fun onPairResult(result: PairResult) {
         if (!result.ok) {
             // The receiver normally only receives ok:true; be defensive.
-            listener.onError("Abbinamento non riuscito: ${result.reason ?: "errore"}", fatal = false)
+            Log.w(TAG, "pair-result ${result.reason}")
+            listener.onError(appContext.getString(R.string.generic_error), fatal = false)
             return
         }
         stateMachine.onPairResult(ok = true)
-        listener.onStateChanged(ReceiverState.PAIRED, "Abbinato a ${result.peer?.device?.name ?: "telefono"}")
+        listener.onStateChanged(ReceiverState.PAIRED, appContext.getString(R.string.connected_to, result.peer?.device?.name ?: appContext.getString(R.string.generic_phone)))
         result.peer?.device?.name?.let(listener::onPeerJoined)
     }
 
@@ -411,12 +422,12 @@ class RtcReceiver(
         stateMachine.onPeerLeft()
         listener.onPairingCleared(
             when (reason) {
-                PeerLeftReason.DISCONNECT -> "Telefono scollegato, puoi ricollegarti"
-                PeerLeftReason.TIMEOUT -> "Il telefono non risponde, puoi ricollegarti"
-                PeerLeftReason.BYE -> "Il telefono ha interrotto"
-                PeerLeftReason.ROOM_CLOSED -> "Codice chiuso"
-                PeerLeftReason.REPLACED -> "Sostituito da un altro telefono"
-                null -> "Telefono scollegato"
+                PeerLeftReason.DISCONNECT -> appContext.getString(R.string.phone_lost)
+                PeerLeftReason.TIMEOUT -> appContext.getString(R.string.phone_lost)
+                PeerLeftReason.BYE -> appContext.getString(R.string.phone_stopped)
+                PeerLeftReason.ROOM_CLOSED -> appContext.getString(R.string.ended_new_code)
+                PeerLeftReason.REPLACED -> appContext.getString(R.string.ended_new_code)
+                null -> appContext.getString(R.string.ended_new_code)
             },
         )
         // bye / room-closed destroy the room: create a fresh one. disconnect and
@@ -435,13 +446,12 @@ class RtcReceiver(
         val code = error.code
         val retryAfter = error.details?.integral("retryAfterMs")
         val message = when (code) {
-            ErrorCode.PIN_LOCKED -> "Troppi tentativi. Nuovo PIN tra ${(retryAfter ?: 60_000L) / 1000} s."
-            ErrorCode.ROOM_NOT_FOUND -> "Codice scaduto, ne preparo uno nuovo"
-            ErrorCode.ROLE_CONFLICT, ErrorCode.BAD_MESSAGE, ErrorCode.UNKNOWN_TYPE ->
-                "Errore del server ignorato (${error.rawCode})"
-
-            else -> "Errore del server ${error.rawCode}"
+            ErrorCode.PIN_LOCKED -> appContext.getString(R.string.too_many_attempts, (retryAfter ?: 60_000L) / 1000)
+            ErrorCode.ROOM_NOT_FOUND -> appContext.getString(R.string.code_expired)
+            ErrorCode.BAD_VERSION -> appContext.getString(R.string.update_required)
+            else -> appContext.getString(R.string.generic_error)
         }
+        Log.w(TAG, "server error ${error.rawCode}")
         listener.onError(message, fatal = code?.fatal == true)
         if (code?.fatal == true) {
             stateMachine.onFatalError()
@@ -457,6 +467,8 @@ class RtcReceiver(
     // SDP / ICE
     // -----------------------------------------------------------------------
 
+    // WebRTC calls the SDP observers on its own thread; state and views live on main.
+
     private fun onOffer(offer: dev.smartmirror.protocol.Offer) {
         if (stateMachine.state != ReceiverState.PAIRED && stateMachine.state != ReceiverState.NEGOTIATING) {
             Log.w(TAG, "Ignoring create-offer while ${stateMachine.state}")
@@ -464,20 +476,21 @@ class RtcReceiver(
         }
         val pc = ensurePeerConnection() ?: return
         stateMachine.onOfferReceived()
-        listener.onStateChanged(ReceiverState.NEGOTIATING, "Avvio del video\u2026")
+        listener.onStateChanged(ReceiverState.NEGOTIATING, appContext.getString(R.string.starting_video))
 
         val description = SessionDescription(SessionDescription.Type.OFFER, offer.sdp)
         pc.setRemoteDescription(
             object : SdpObserverAdapter() {
-                override fun onSetSuccess() {
+                override fun onSetSuccess() = onMain {
+                    if (peerConnection !== pc) return@onMain
                     remoteDescriptionApplied = true
                     flushPendingCandidates()
                     createAnswer(pc)
                 }
 
-                override fun onSetFailure(error: String?) {
+                override fun onSetFailure(error: String?) = onMain {
                     Log.e(TAG, "setRemoteDescription failed: $error")
-                    listener.onError("Richiesta video non valida: $error", fatal = false)
+                    listener.onError(appContext.getString(R.string.video_failed), fatal = false)
                 }
             },
             description,
@@ -487,28 +500,32 @@ class RtcReceiver(
     private fun createAnswer(pc: PeerConnection) {
         pc.createAnswer(
             object : SdpObserverAdapter() {
-                override fun onCreateSuccess(sdp: SessionDescription?) {
+                override fun onCreateSuccess(sdp: SessionDescription?) = onMain {
+                    if (peerConnection !== pc) return@onMain
                     if (sdp == null) {
-                        listener.onError("Impossibile avviare il video", fatal = false)
-                        return
+                        listener.onError(appContext.getString(R.string.video_failed), fatal = false)
+                        return@onMain
                     }
                     pc.setLocalDescription(
                         object : SdpObserverAdapter() {
-                            override fun onSetSuccess() {
+                            override fun onSetSuccess() = onMain {
+                                if (peerConnection !== pc) return@onMain
                                 send(Payloads.answer(sdp.description))
-                                listener.onStateChanged(ReceiverState.NEGOTIATING, "Avvio del video\u2026")
+                                listener.onStateChanged(ReceiverState.NEGOTIATING, appContext.getString(R.string.starting_video))
                             }
 
-                            override fun onSetFailure(error: String?) {
-                                listener.onError("Avvio video fallito: $error", fatal = false)
+                            override fun onSetFailure(error: String?) = onMain {
+                                Log.e(TAG, "answer failed: $error")
+                                listener.onError(appContext.getString(R.string.video_failed), fatal = false)
                             }
                         },
                         sdp,
                     )
                 }
 
-                override fun onCreateFailure(error: String?) {
-                    listener.onError("Avvio video fallito: $error", fatal = false)
+                override fun onCreateFailure(error: String?) = onMain {
+                    Log.e(TAG, "answer failed: $error")
+                    listener.onError(appContext.getString(R.string.video_failed), fatal = false)
                 }
             },
             MediaConstraints(),
@@ -617,7 +634,7 @@ class RtcReceiver(
             // RISK #1: if the AAR or its native libs fail to load on this
             // device, surface it instead of pretending the receiver works.
             Log.e(TAG, "PeerConnection creation failed", exception)
-            listener.onError("Impossibile avviare WebRTC: ${exception.message}", fatal = true)
+            listener.onError(appContext.getString(R.string.video_failed), fatal = true)
             teardownPeerConnection()
             null
         }
@@ -633,7 +650,7 @@ class RtcReceiver(
             ) {
                 onMain {
                     stateMachine.onConnectionConnected()
-                    listener.onStateChanged(stateMachine.state, "Video collegato")
+                    listener.onStateChanged(stateMachine.state, appContext.getString(R.string.live))
                 }
             }
         }
@@ -668,12 +685,12 @@ class RtcReceiver(
                 when (newState) {
                     PeerConnection.PeerConnectionState.CONNECTED -> {
                         stateMachine.onConnectionConnected()
-                        listener.onStateChanged(stateMachine.state, "In diretta")
+                        listener.onStateChanged(stateMachine.state, appContext.getString(R.string.live))
                     }
 
                     PeerConnection.PeerConnectionState.FAILED,
                     PeerConnection.PeerConnectionState.DISCONNECTED,
-                    -> listener.onStateChanged(stateMachine.state, "Connessione video persa")
+                    -> listener.onStateChanged(stateMachine.state, appContext.getString(R.string.video_interrupted))
                     else -> Unit
                 }
             }

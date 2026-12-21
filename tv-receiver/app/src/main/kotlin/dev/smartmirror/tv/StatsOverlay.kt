@@ -43,7 +43,7 @@ class StatsOverlay(context: Context) : TextView(context) {
         setPadding(UiKit.dp(context, 16), UiKit.dp(context, 12), UiKit.dp(context, 16), UiKit.dp(context, 12))
         setLineSpacing(UiKit.dp(context, 3).toFloat(), 1f)
         visibility = GONE
-        text = "statistiche: in attesa del video"
+        setText(R.string.stats_waiting)
     }
 
     fun attach(connection: PeerConnection?) {
@@ -54,7 +54,7 @@ class StatsOverlay(context: Context) : TextView(context) {
         lastSampleAtMs = 0L
         if (running) {
             visibility = if (visibleByUser) VISIBLE else GONE
-            text = "statistiche: connessione\u2026"
+            setText(R.string.stats_waiting)
             handler.post(tick)
         }
     }
@@ -87,11 +87,11 @@ class StatsOverlay(context: Context) : TextView(context) {
     private fun render(snapshot: Snapshot) {
         if (!running) return
         if (snapshot.width == null && snapshot.codec == null && snapshot.rttMs == null) {
-            text = "statistiche: nessun video ricevuto"
+            setText(R.string.stats_waiting)
             return
         }
         val lines = buildString {
-            append("PEEKWALL  v${BuildInfo.APP_VERSION}\n")
+            append("PEEKWALL  v${BuildInfo.version(context)}\n")
             if (snapshot.width != null && snapshot.height != null) {
                 append("video   ${snapshot.width}x${snapshot.height}")
                 snapshot.fps?.let { append(" @ ${format(it.toDoubleOrNull() ?: 0.0)} fps") }

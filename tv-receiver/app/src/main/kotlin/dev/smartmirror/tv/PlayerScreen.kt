@@ -23,14 +23,14 @@ class PlayerScreen(context: Context) : FrameLayout(context) {
 
     private val renderer = SurfaceViewRenderer(context)
     private val placeholder = TextView(context).apply {
-        text = "In attesa del video del telefono\u2026"
+        setText(R.string.waiting_video)
         setTextColor(UiKit.TEXT_DIM)
         textSize = 18f
         gravity = Gravity.CENTER
     }
 
     private val zoomHint = TextView(context).apply {
-        text = "OK: ingrandisci  \u00B7  Frecce: sposta  \u00B7  Indietro: esci"
+        setText(R.string.zoom_hint)
         setTextColor(UiKit.TEXT)
         textSize = 14f
         background = UiKit.rounded(context, UiKit.SURFACE)
@@ -91,7 +91,7 @@ class PlayerScreen(context: Context) : FrameLayout(context) {
         }
         if (!rendererReady) {
             pendingTrack = track
-            placeholder.text = "Decodificatore video non pronto"
+            placeholder.setText(R.string.waiting_video)
             placeholder.visibility = VISIBLE
             return
         }

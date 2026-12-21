@@ -1,76 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Peekwall</string>
-
-    <!-- Section headers -->
-    <string name="section_server">Indirizzo di TV o computer</string>
-    <string name="section_rooms">Schermi disponibili</string>
-    <string name="section_pairing">PIN</string>
-    <string name="section_stream">Mirroring</string>
-
-    <!-- Inputs -->
-    <string name="hint_host">es. 192.168.1.10</string>
-    <string name="hint_port">Porta</string>
-    <string name="hint_pin">4 cifre sullo schermo</string>
-
-    <!-- Actions -->
-    <string name="action_find_rooms">Cerca schermi</string>
-    <string name="action_scan_qr">Scansiona il QR</string>
-    <string name="action_start">Avvia con PIN</string>
-    <string name="action_stop">Interrompi</string>
-
-    <!-- Connection states (docs/ARCHITECTURE.md §3) -->
-    <string name="state_idle">Pronto</string>
-    <string name="state_joined">Collegato allo schermo</string>
-    <string name="state_paired">Abbinato</string>
-    <string name="state_negotiating">Avvio…</string>
-    <string name="state_streaming">Schermo in diretta</string>
-    <string name="state_closed">Pronto</string>
-
-    <!-- Audio status -->
-    <string name="audio_available">Audio: attivo</string>
-    <string name="audio_unavailable">Audio non disponibile</string>
-    <string name="audio_unavailable_drm">Audio non disponibile: questa app non permette la cattura (contenuto protetto)</string>
-    <string name="audio_unavailable_permission">Audio non disponibile: permesso microfono negato</string>
-    <string name="audio_unavailable_bridge">Audio non disponibile su questo telefono</string>
-    <string name="audio_capture_only">Audio: in preparazione</string>
-    <string name="audio_unsupported_os">Audio non disponibile: serve Android 10 o successivo</string>
-    <string name="audio_unknown">Audio: verifica…</string>
-
-    <!-- Placeholders / hints -->
-    <string name="rooms_empty">Nessuno schermo trovato. Apri Peekwall sulla TV o sul computer e premi di nuovo “Cerca schermi”.</string>
-    <string name="rooms_not_connected">Inserisci l’IP e premi “Cerca schermi”.</string>
-    <string name="room_entry_format">%1$s · %2$s</string>
-    <string name="room_selected_format">%1$s · %2$s (selezionato)</string>
-    <string name="room_busy_format">%1$s · %2$s (occupato)</string>
-    <string name="peer_format">Abbinato a %1$s</string>
-    <string name="scan_prompt">Inquadra il QR mostrato sullo schermo</string>
-    <string name="notification_channel_name">Duplicazione schermo</string>
-    <string name="notification_title">Peekwall sta trasmettendo lo schermo</string>
-    <string name="notification_text">Trasmissione verso %1$s</string>
-    <string name="notification_preparing">Preparazione…</string>
-
-    <!-- Errors and validation -->
-    <string name="error_invalid_host">Inserisci l’indirizzo IP di TV o computer.</string>
-    <string name="error_invalid_port">La porta deve essere tra 1 e 65535.</string>
-    <string name="error_select_room">Prima scegli uno schermo.</string>
-    <string name="error_invalid_pin">Il PIN deve avere 4 cifre.</string>
-    <string name="error_trivial_pin">PIN non valido: controlla lo schermo.</string>
-    <string name="error_bad_qr">Questo non è un QR di Peekwall.</string>
-    <string name="error_capture_denied">Cattura dello schermo non consentita.</string>
-    <string name="error_connection">Errore di connessione: %1$s</string>
-    <string name="error_pairing_format">Abbinamento fallito: %1$s (tentativi rimasti: %2$s)</string>
-    <string name="error_pairing_locked">Troppi tentativi. Riprova tra %1$s s.</string>
-    <string name="error_protocol_version">Versione incompatibile: aggiorna l’app.</string>
-
-    <!-- Pairing feedback -->
-    <string name="pairing_with_pin">Abbinamento con PIN…</string>
-    <string name="pairing_with_qr">Abbinamento con QR…</string>
-    <string name="pairing_success">Abbinato.</string>
-    <string name="streaming_started">Trasmissione avviata.</string>
-    <string name="stopped">Interrotto.</string>
-    <string name="action_manual">Il QR non va? Collega con PIN</string>
-    <string name="step_wifi">Collega telefono e TV (o computer) allo stesso Wi-Fi</string>
-    <string name="step_open">Apri Peekwall sulla TV o sul computer</string>
-    <string name="step_scan">Inquadra il QR che compare</string>
+    <string name="app_name" translatable="false">Peekwall</string>
+    <string name="action_scan_qr">Scan the QR code</string>
+    <string name="action_address">Enter the address</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_connect">Connect</string>
+    <string name="section_nearby">On this Wi-Fi</string>
+    <string name="searching">Looking for your TV…</string>
+    <string name="searching_hint">Open Peekwall on the TV, on the same Wi-Fi as this phone. Using a computer? Scan its QR code.</string>
+    <string name="tv_action">Tap to connect</string>
+    <string name="pin_title">PIN for %1$s</string>
+    <string name="pin_message">Enter the 4 digits shown on the screen.</string>
+    <string name="hint_pin">4-digit PIN</string>
+    <string name="hint_address">Address, e.g. 192.168.1.10</string>
+    <string name="address_message">The TV shows its address and PIN.</string>
+    <string name="choose_screen">Choose the screen</string>
+    <string name="quality_title">Picture quality</string>
+    <string name="quality_sharp">Sharp: 1080p, best for photos and text</string>
+    <string name="quality_smooth">Smooth: 720p, best for video and slower Wi-Fi</string>
+    <string name="screen_generic">the screen</string>
+    <string name="phase_connecting">Connecting…</string>
+    <string name="phase_consent">Allow screen sharing</string>
+    <string name="phase_starting">Starting the video…</string>
+    <string name="phase_live">Your screen is live</string>
+    <string name="phase_reconnecting">Connection lost, reconnecting…</string>
+    <string name="live_on">Live on %1$s</string>
+    <string name="privacy_hint">Everything on this phone is visible on the screen, notifications included.</string>
+    <string name="audio_available">Sound: on</string>
+    <string name="audio_unavailable_drm">No sound: this app does not allow it to be shared</string>
+    <string name="audio_unavailable_permission">No sound: allow the microphone permission in Android settings. Peekwall only records what the phone plays.</string>
+    <string name="audio_unavailable_bridge">Sound is not available on this phone</string>
+    <string name="scan_prompt">Point at the QR code on the screen</string>
+    <string name="notification_channel_name">Screen mirroring</string>
+    <string name="notification_title">Peekwall is sharing your screen</string>
+    <string name="notification_preparing">Getting ready…</string>
+    <string name="error_invalid_address">Check the address: it looks like 192.168.1.10</string>
+    <string name="error_invalid_pin">The PIN has 4 digits.</string>
+    <string name="error_bad_qr">This is not a Peekwall QR code.</string>
+    <string name="error_capture_denied">Without permission to share the screen, mirroring cannot start.</string>
+    <string name="error_unreachable">Screen not reachable. Check that both devices are on the same Wi-Fi and Peekwall is open.</string>
+    <string name="error_connection_lost">Connection lost. Check the Wi-Fi and try again.</string>
+    <string name="error_screen_busy">Another phone is already using this screen.</string>
+    <string name="error_no_screen">No screen is ready there. Open Peekwall on it and try again.</string>
+    <string name="error_code_expired">This code has expired. Use the one on the screen now.</string>
+    <string name="error_wrong_pin">Wrong PIN. Attempts left: %1$d</string>
+    <string name="error_pin_locked">Too many attempts. Try again in %1$d s with the new PIN.</string>
+    <string name="error_protocol_version">These versions do not work together: update Peekwall on both devices.</string>
+    <string name="error_generic">Something went wrong. Try again.</string>
+    <string name="ended_by_screen">Mirroring was ended from the screen.</string>
+    <string name="crash_title">Peekwall closed unexpectedly</string>
+    <string name="crash_message">You can share a technical report with the developer. It contains the error, the app version and the phone model. Nothing is sent by itself.</string>
+    <string name="crash_share">Share</string>
+    <string name="crash_discard">Delete</string>
+    <string name="permissions_title">Before you start</string>
+    <string name="permissions_message">Android will ask to record audio and to show notifications. Peekwall needs the first to send the phone’s sound to the TV, never the microphone, and the second to let you stop at any time. You can refuse: mirroring works without sound.</string>
+    <string name="action_continue">Continue</string>
 </resources>

@@ -14,7 +14,7 @@ object Protocol {
     const val MAX_ID_LENGTH = 64
 
     const val QR_SCHEME = "smartmirror://pair"
-    const val MDNS_SERVICE = "_smartmirror._tcp.local"
+    const val MDNS_SERVICE_TYPE = "_smartmirror._tcp"
 
     const val HEARTBEAT_INTERVAL_MS = 15_000L
     const val HEARTBEAT_TIMEOUT_MS = 45_000L

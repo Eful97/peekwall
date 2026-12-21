@@ -12,8 +12,7 @@ import android.widget.TextView
 
 /**
  * PIN + QR pairing screen (ARCHITECTURE §4.1/§4.2). Everything is reachable with
- * the DPAD: the server-address row opens a numeric keypad overlay, and the
- * keypad's focus graph is explicit, not layout-order dependent.
+ * the DPAD.
  */
 class PairingScreen(context: Context) : FrameLayout(context) {
 
@@ -22,23 +21,23 @@ class PairingScreen(context: Context) : FrameLayout(context) {
         text = "\u2013 \u2013 \u2013 \u2013"
     }
     private val addressView = UiKit.text(context, 20f, UiKit.TEXT, bold = true)
-    private val roomView = UiKit.text(context, 20f, UiKit.TEXT)
     private val statusView = UiKit.text(context, 16f, UiKit.TEXT_DIM)
     private val qrView = ImageView(context).apply {
         adjustViewBounds = true
         scaleType = ImageView.ScaleType.FIT_CENTER
+        contentDescription = context.getString(R.string.qr_description)
         background = UiKit.rounded(context, Color.WHITE)
         setPadding(UiKit.dp(context, 12), UiKit.dp(context, 12), UiKit.dp(context, 12), UiKit.dp(context, 12))
     }
     private val qrCaption = UiKit.text(context, 15f, UiKit.TEXT_DIM).apply {
-        text = "Inquadra con l'app Peekwall"
+        setText(R.string.qr_caption)
         gravity = Gravity.CENTER
     }
     private val rotateButton = Button(context).apply {
         id = View.generateViewId()
         isAllCaps = false
         textSize = 17f
-        text = "Nuovo codice"
+        setText(R.string.new_code)
         setTextColor(UiKit.TEXT)
         UiKit.focusable(this)
     }
@@ -69,16 +68,16 @@ class PairingScreen(context: Context) : FrameLayout(context) {
             LinearLayout.LayoutParams(UiKit.dp(context, 48), UiKit.dp(context, 48)),
         )
         header.addView(UiKit.text(context, 28f, UiKit.TEXT, bold = true).apply {
-            text = "Peekwall"
+            setText(R.string.app_name)
             setPadding(UiKit.dp(context, 14), 0, 0, 0)
         })
         left.addView(header)
         left.addView(spacer(16))
         listOf(
-            "Collega telefono e TV allo stesso Wi-Fi",
-            "Apri Peekwall sul telefono",
-            "Inquadra il QR, oppure inserisci il PIN",
-        ).forEachIndexed { index, label -> left.addView(step(index + 1, label)) }
+            R.string.step_wifi,
+            R.string.step_open,
+            R.string.step_pair,
+        ).forEachIndexed { index, label -> left.addView(step(index + 1, context.getString(label))) }
         left.addView(spacer(12))
 
         val pinCard = LinearLayout(context).apply {
@@ -86,10 +85,9 @@ class PairingScreen(context: Context) : FrameLayout(context) {
             background = UiKit.rounded(context, UiKit.SURFACE, 1, UiKit.LINE)
             UiKit.pad(this, 20, 12)
         }
-        pinCard.addView(UiKit.text(context, 14f, UiKit.TEXT_DIM).apply { text = "PIN" })
+        pinCard.addView(UiKit.text(context, 14f, UiKit.TEXT_DIM).apply { setText(R.string.pin_label) })
         pinView.textSize = 52f
         pinCard.addView(pinView)
-        pinCard.addView(roomView.apply { textSize = 15f })
         left.addView(pinCard, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -145,16 +143,16 @@ class PairingScreen(context: Context) : FrameLayout(context) {
     fun updateServer(host: String, port: Int) {
         serverHost = host
         serverPort = port
-        addressView.text = if (host.isEmpty()) "" else "Indirizzo TV: $host"
+        val name = BuildInfo.deviceName(context)
+        addressView.text = if (host.isEmpty()) {
+            context.getString(R.string.this_tv, name)
+        } else {
+            context.getString(R.string.this_tv_address, name, host)
+        }
     }
 
     fun updatePairing(info: RtcReceiver.PairingInfo) {
         pinView.text = info.pin?.chunked(1)?.joinToString(" ") ?: "\u2013 \u2013 \u2013 \u2013"
-        val parts = buildList {
-            add("Stanza ${info.roomId}")
-            info.code?.let { add("codice $it") }
-        }
-        roomView.text = parts.joinToString("  \u00B7  ")
         statusView.setTextColor(UiKit.TEXT_DIM)
 
         val code = info.code
@@ -166,7 +164,7 @@ class PairingScreen(context: Context) : FrameLayout(context) {
                     serverPort,
                     info.roomId,
                     code,
-                    FlavorConfig.DEFAULT_DEVICE_NAME,
+                    BuildInfo.deviceName(context),
                 )
             }.getOrNull()
         } else {
@@ -184,7 +182,6 @@ class PairingScreen(context: Context) : FrameLayout(context) {
 
     fun clearPairing(status: String) {
         pinView.text = "\u2013 \u2013 \u2013 \u2013"
-        roomView.text = "In attesa di un codice"
         hideQr()
         setStatus(status)
     }

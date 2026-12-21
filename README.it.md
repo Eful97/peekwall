@@ -12,7 +12,7 @@
 </p>
 <p align="center"><img src="docs/screenshots/web.png" alt="Ricevitore nel browser" width="80%"></p>
 
-L’interfaccia dell’app è in italiano.
+Le app sono in italiano e inglese, secondo la lingua del dispositivo.
 
 ## Scarica
 
@@ -29,7 +29,11 @@ I Fire TV con **Vega OS** non permettono di installare APK e non sono supportati
 1. Installa l’app sulla TV e sul telefono.
 2. Collega entrambi allo stesso Wi-Fi (VPN spenta).
 3. Apri Peekwall sulla TV: compaiono QR, PIN e indirizzo. Il computer non serve.
-4. Apri Peekwall sul telefono, premi **Scansiona il QR** e accetta la cattura dello schermo.
+4. Apri Peekwall sul telefono, tocca la tua TV nell’elenco e inserisci il PIN, oppure inquadra il QR. Poi consenti la condivisione dello schermo.
+
+Se la TV non compare nell’elenco, il router blocca la ricerca: il QR funziona comunque.
+
+Se il Wi-Fi cade, il telefono prova a ricollegarsi per un minuto. Uscendo da Peekwall sulla TV la sessione si chiude anche sul telefono.
 
 Per le foto, ruota il telefono così riempiono lo schermo. Sulla TV **OK** ingrandisce, le frecce spostano e **Indietro** torna normale.
 
@@ -43,6 +47,8 @@ Scarica il codice sorgente, installa [Node.js](https://nodejs.org) 20+ e fai dop
 
 Video e audio vanno direttamente dal telefono alla TV con WebRTC, cifrati. L’app TV (o il computer) fa girare un piccolo server che serve solo ad abbinare i due dispositivi. Per abbinarli serve il PIN o il QR mostrato sullo schermo.
 
+**Sicurezza.** Video e audio sono cifrati, ma i messaggi di abbinamento viaggiano in chiaro sulla rete locale: chi già controlla quella rete potrebbe intercettarli. Usa Peekwall su reti di cui ti fidi, non su Wi-Fi pubblici o condivisi. Vedi l’[informativa sulla privacy](PRIVACY.md#italiano).
+
 ## Compilare dal codice
 
 Android SDK e JDK 17 o successivo:
@@ -54,7 +60,7 @@ cd server && npm install && npm test
 cd web-receiver && npm install && npm test
 ```
 
-Altro: [architettura](docs/ARCHITECTURE.md) · [protocollo](docs/SIGNALING_PROTOCOL.md). Ogni modifica alle app su `main` pubblica un nuovo [rilascio](https://github.com/Eful97/peekwall/releases).
+Altro: [architettura](docs/ARCHITECTURE.md) · [protocollo](docs/SIGNALING_PROTOCOL.md). Un tag di versione (`v0.2.0`) pubblica un nuovo [rilascio](https://github.com/Eful97/peekwall/releases).
 
 ## Licenza
 

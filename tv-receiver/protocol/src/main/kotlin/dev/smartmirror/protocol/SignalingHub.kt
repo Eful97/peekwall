@@ -20,6 +20,8 @@ class SignalingHub(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Pairing URI for the given room id and code, or null if the address is unknown. */
     private val qrUri: (String, String) -> String? = { _, _ -> null },
+    /** Runs a task after a delay in milliseconds; used for the offer deadline. */
+    private val schedule: (Long, () -> Unit) -> Unit,
 ) {
     private class Session(val peer: HubPeer) {
         val id = "p_" + hex(8)
@@ -34,6 +36,7 @@ class SignalingHub(
         var code = chars(6)
         var sender: Session? = null
         var sessionId: String? = null
+        var offered = false
         var lockedUntil = 0L
         val failures = ArrayList<Long>()
 
@@ -90,7 +93,10 @@ class SignalingHub(
             "join" -> join(session, message)
             "pair-pin" -> pair(session, message)
             "qr" -> qr(session, message)
-            "create-offer" -> relay(session, message, Role.SENDER)
+            "create-offer" -> {
+                room?.let { if (it.sender === session) it.offered = true }
+                relay(session, message, Role.SENDER)
+            }
             "answer" -> relay(session, message, Role.RECEIVER)
             "ice" -> relay(session, message, null)
             "bye" -> if (!end(session)) error(session, ErrorCode.NOT_PAIRED, "No room", message.id)
@@ -189,6 +195,8 @@ class SignalingHub(
         current.sender = session
         val sessionId = "s_" + hex(8)
         current.sessionId = sessionId
+        current.offered = false
+        schedule(Protocol.OFFER_DEADLINE_MS) { expireOffer(sessionId) }
 
         fun result(other: Session) = jsonObject(
             "ok" to jsonBool(true),
@@ -205,6 +213,18 @@ class SignalingHub(
             jsonObject("sessionId" to jsonString(sessionId), "peer" to peerJson(session.ref())),
             null,
         )
+    }
+
+    /** A phone that pairs but never starts the video must not keep the TV busy. */
+    @Synchronized
+    private fun expireOffer(sessionId: String) {
+        val current = room ?: return
+        val sender = current.sender ?: return
+        if (current.sessionId != sessionId || current.offered) return
+        current.sender = null
+        current.sessionId = null
+        error(sender, ErrorCode.NOT_PAIRED, "Offer deadline elapsed before create-offer", null)
+        peerLeft(current.receiver, sessionId, PeerLeftReason.TIMEOUT)
     }
 
     private fun qr(session: Session, message: Envelope) {

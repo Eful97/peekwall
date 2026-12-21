@@ -13,9 +13,12 @@ data class VideoProfile(
     val height: Int = DEFAULT_HEIGHT,
     val fps: Int = DEFAULT_FPS,
     val maxBitrateKbps: Int = DEFAULT_MAX_BITRATE_KBPS,
+    /** Under pressure keep the frame rate and lower the resolution (video, games). */
+    val preferMotion: Boolean = false,
 ) {
     /** Dimensions rounded down to even pixels (H.264 macroblock alignment). */
-    fun normalized(): VideoProfile = from(width, height, fps, maxBitrateKbps)
+    fun normalized(): VideoProfile =
+        from(width, height, fps, maxBitrateKbps).copy(preferMotion = preferMotion)
 
     fun keyframeIntervalFrames(): Int = keyframeIntervalFrames(fps)
 
@@ -32,6 +35,10 @@ data class VideoProfile(
     }
 
     companion object {
+        /** Above the protocol's 720p default: photos and text need the pixels. */
+        val SHARP get() = VideoProfile(MAX_WIDTH, MAX_HEIGHT, maxBitrateKbps = MAX_BITRATE_KBPS)
+        val SMOOTH get() = VideoProfile(maxBitrateKbps = 4000, preferMotion = true)
+
         const val DEFAULT_WIDTH = 1280
         const val DEFAULT_HEIGHT = 720
         const val DEFAULT_FPS = 30

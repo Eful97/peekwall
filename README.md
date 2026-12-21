@@ -12,7 +12,7 @@
 </p>
 <p align="center"><img src="docs/screenshots/web.png" alt="Receiver in the browser" width="80%"></p>
 
-The app interface is currently in Italian.
+The apps speak English and Italian, following the device language.
 
 ## Download
 
@@ -29,7 +29,11 @@ Fire TV models running **Vega OS** cannot install APKs and are not supported.
 1. Install the TV app and the phone app.
 2. Connect both to the same Wi-Fi (VPN off).
 3. Open Peekwall on the TV: it shows a QR code, a PIN and its address. No computer needed.
-4. Open Peekwall on the phone, tap **Scansiona il QR** (Scan the QR) and allow screen capture.
+4. Open Peekwall on the phone, tap your TV in the list and enter the PIN, or scan the QR code. Then allow screen sharing.
+
+If the TV does not appear in the list, your router is blocking discovery: the QR code still works.
+
+If the Wi-Fi drops, the phone keeps trying to reconnect for a minute. Leaving Peekwall on the TV ends the session on the phone too.
 
 For photos, rotate the phone to fill the screen. On the TV, **OK** zooms, the arrows move around and **Back** returns to normal.
 
@@ -43,6 +47,8 @@ Download the source code, install [Node.js](https://nodejs.org) 20+ and double-c
 
 Video and audio go straight from phone to TV over WebRTC, encrypted. The TV app (or the computer) runs a small signaling server that only pairs the two devices. Pairing needs the PIN or QR shown on the screen.
 
+**Security.** The media is encrypted, but the pairing messages travel unencrypted on your local network: someone who already controls that network could intercept them. Use Peekwall on networks you trust, not on public or shared Wi-Fi. See the [privacy policy](PRIVACY.md).
+
 ## Build from source
 
 Android SDK and JDK 17 or newer:
@@ -54,7 +60,7 @@ cd server && npm install && npm test
 cd web-receiver && npm install && npm test
 ```
 
-More: [architecture](docs/ARCHITECTURE.md) · [signaling protocol](docs/SIGNALING_PROTOCOL.md). Every change to the apps on `main` publishes a new [release](https://github.com/Eful97/peekwall/releases).
+More: [architecture](docs/ARCHITECTURE.md) · [signaling protocol](docs/SIGNALING_PROTOCOL.md). Pushing a version tag (`v0.2.0`) publishes a new [release](https://github.com/Eful97/peekwall/releases).
 
 ## License
 

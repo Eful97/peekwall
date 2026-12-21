@@ -57,7 +57,7 @@ import java.util.concurrent.TimeUnit
  * - create one Unified Plan peer connection with one H.264 video track (and an audio
  *   track when capture can supply one), send `create-offer` with advisory media;
  * - relay SDP/ICE, queueing remote candidates until `setRemoteDescription` resolves;
- * - echo `ping` as `pong`, measure RTT from our own pings, never use `ts` for timing;
+ * - echo `ping` as `pong`, never use `ts` for timing;
  * - `bye` on stop, `leave` to close the socket.
  *
  * Threading: everything that mutates state runs on the main looper. OkHttp and WebRTC
@@ -78,8 +78,12 @@ class RtcClient(
         fun onPeerJoined(peer: PeerRef?)
         fun onPeerLeft(info: PeerLeft)
         fun onServerError(error: ServerError, fatal: Boolean)
-        fun onTransportError(message: String)
-        fun onRttMeasured(rttMs: Long)
+
+        /** Unrecoverable: the client is closed. */
+        fun onFatalError(message: String)
+
+        /** Network trouble: socket and media are gone, capture tracks are kept. [connect] retries. */
+        fun onConnectionLost()
     }
 
     companion object {
@@ -111,6 +115,9 @@ class RtcClient(
     private var peerId: String? = null
     private var closing = false
 
+    /** Bumped when a peer connection is closed, so its late callbacks are ignored. */
+    private var generation = 0
+
     private var factory: PeerConnectionFactory? = null
     private var peerConnection: PeerConnection? = null
     private var videoTrack: VideoTrack? = null
@@ -124,15 +131,13 @@ class RtcClient(
     private val pendingLocalIce = ArrayDeque<IcePayload?>()
     private val remoteIceQueue = IceCandidateQueue()
 
-    private var lastPingSentAt = 0L
-
     // ---------------------------------------------------------------------
     // Public API
     // ---------------------------------------------------------------------
 
     fun connect(host: String, port: Int = Protocol.PORT) {
         if (webSocket != null) {
-            listener.onTransportError("already connected; call stop() first")
+            Log.w(TAG, "already connected; call stop() first")
             return
         }
         closing = false
@@ -211,7 +216,9 @@ class RtcClient(
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            mainHandler.post { handleEnvelope(text) }
+            mainHandler.post {
+                if (!closing && this@RtcClient.webSocket === webSocket) handleEnvelope(text)
+            }
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -219,29 +226,35 @@ class RtcClient(
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-            mainHandler.post {
-                if (this@RtcClient.webSocket === webSocket) this@RtcClient.webSocket = null
-                mainHandler.removeCallbacks(heartbeat)
-                if (!closing) {
-                    listener.onTransportError("socket closed ($code${if (reason.isEmpty()) "" else ": $reason"})")
-                    // Media does not traverse the signaling server: an established
-                    // stream survives a dead socket (ARCHITECTURE §1), but the socket
-                    // itself must be cleared so a later connect() can retry.
-                    if (state != ConnectionState.STREAMING) setState(ConnectionState.CLOSED)
-                }
-            }
+            mainHandler.post { onSocketGone(webSocket, "socket closed ($code $reason)") }
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            mainHandler.post {
-                if (this@RtcClient.webSocket === webSocket) this@RtcClient.webSocket = null
-                mainHandler.removeCallbacks(heartbeat)
-                if (!closing) {
-                    listener.onTransportError(t.message ?: "WebSocket failure")
-                    if (state != ConnectionState.STREAMING) setState(ConnectionState.CLOSED)
-                }
-            }
+            mainHandler.post { onSocketGone(webSocket, "socket failed: $t") }
         }
+    }
+
+    private fun onSocketGone(socket: WebSocket, reason: String) {
+        if (closing || webSocket !== socket) return
+        webSocket = null
+        mainHandler.removeCallbacks(heartbeat)
+        // Media does not traverse the signaling server: a live stream survives a dead
+        // socket (ARCHITECTURE §6) and is given up only when the media fails too.
+        if (state == ConnectionState.STREAMING) Log.w(TAG, "$reason; media still up") else connectionLost(reason)
+    }
+
+    /**
+     * Drops socket and peer connection without `bye`: the receiver keeps its room for
+     * RECONNECT_GRACE, so the same PIN/code pairs again.
+     */
+    private fun connectionLost(reason: String) {
+        if (closing) return
+        Log.w(TAG, "connection lost: $reason")
+        mainHandler.removeCallbacks(heartbeat)
+        resetNegotiation()
+        closeSocket()
+        setState(ConnectionState.IDLE)
+        listener.onConnectionLost()
     }
 
     private fun handleEnvelope(raw: String) {
@@ -265,7 +278,7 @@ class RtcClient(
             "peer-joined" -> listener.onPeerJoined(ServerMessages.peerJoined(envelope.payload).peer)
             "peer-left" -> handlePeerLeft(envelope.payload)
             "ping" -> handlePing(envelope.payload)
-            "pong" -> handlePong(envelope.payload)
+            "pong" -> Unit
             "error" -> handleError(envelope.payload)
             else -> Log.i(TAG, "ignoring '${envelope.type}' (unknown or receiver-only)")
         }
@@ -326,10 +339,11 @@ class RtcClient(
             failClosed("answer received before offer")
             return
         }
+        val owner = generation
         val remote = SessionDescription(SessionDescription.Type.ANSWER, sdp)
         connection.setRemoteDescription(object : SdpObserverAdapter() {
             override fun onSetSuccess() {
-                mainHandler.post {
+                onMain(owner) {
                     remoteDescriptionSet = true
                     remoteIceQueue.markRemoteDescriptionSet().forEach { candidate ->
                         if (candidate != null) applyRemoteIce(candidate)
@@ -339,7 +353,7 @@ class RtcClient(
             }
 
             override fun onSetFailure(error: String?) {
-                mainHandler.post { failClosed("setRemoteDescription failed: $error") }
+                onMain(owner) { failClosed("setRemoteDescription failed: $error") }
             }
         }, remote)
     }
@@ -365,13 +379,6 @@ class RtcClient(
         send("pong", pong)
     }
 
-    private fun handlePong(payload: JSONObject) {
-        if (lastPingSentAt <= 0L) return
-        val rtt = (System.currentTimeMillis() - lastPingSentAt).coerceAtLeast(0L)
-        lastPingSentAt = 0L
-        listener.onRttMeasured(rtt)
-    }
-
     private fun handleError(payload: JSONObject) {
         val error = ServerMessages.error(payload)
         val fatal = error.code in FATAL_CODES
@@ -387,7 +394,7 @@ class RtcClient(
 
     private fun requireJoined(operation: String): Boolean {
         if (state != ConnectionState.JOINED) {
-            listener.onTransportError("$operation requires the joined state (current: ${state.name})")
+            Log.w(TAG, "$operation requires the joined state (current: ${state.name})")
             return false
         }
         return true
@@ -396,8 +403,7 @@ class RtcClient(
     private val heartbeat = object : Runnable {
         override fun run() {
             if (closing || webSocket == null) return
-            lastPingSentAt = System.currentTimeMillis()
-            send("ping", ClientMessages.ping(lastPingSentAt))
+            send("ping", ClientMessages.ping(System.currentTimeMillis()))
             mainHandler.postDelayed(this, Protocol.HEARTBEAT_INTERVAL_MS)
         }
     }
@@ -406,7 +412,7 @@ class RtcClient(
         val text = EnvelopeCodec.encode(type, payload)
         val bytes = text.toByteArray(Charsets.UTF_8).size
         if (bytes > Protocol.MAX_MESSAGE_BYTES) {
-            listener.onTransportError("outbound '$type' exceeds ${Protocol.MAX_MESSAGE_BYTES} bytes")
+            Log.e(TAG, "outbound '$type' exceeds ${Protocol.MAX_MESSAGE_BYTES} bytes")
             return
         }
         synchronized(sendLock) {
@@ -480,7 +486,7 @@ class RtcClient(
             candidateNetworkPolicy = PeerConnection.CandidateNetworkPolicy.ALL
             enableDscp = true
         }
-        val connection = connectionFactory.createPeerConnection(configuration, peerConnectionObserver)
+        val connection = connectionFactory.createPeerConnection(configuration, ConnectionObserver(generation))
             ?: throw IllegalStateException("PeerConnectionFactory returned null")
         peerConnection = connection
         tracksAttached = false
@@ -500,8 +506,12 @@ class RtcClient(
             encoding.maxBitrateBps = safe.maxBitrateKbps * 1000
             encoding.maxFramerate = safe.fps
         }
-        // Photos and text: under pressure drop frames, never sharpness.
-        parameters.degradationPreference = RtpParameters.DegradationPreference.MAINTAIN_RESOLUTION
+        // Default for photos and text: under pressure drop frames, never sharpness.
+        parameters.degradationPreference = if (profile.preferMotion) {
+            RtpParameters.DegradationPreference.MAINTAIN_FRAMERATE
+        } else {
+            RtpParameters.DegradationPreference.MAINTAIN_RESOLUTION
+        }
         if (!sender.setParameters(parameters)) {
             Log.w(TAG, "video sender rejected the bitrate/framerate limits")
         }
@@ -522,6 +532,7 @@ class RtcClient(
         }
         val connection = ensurePeerConnection()
         attachTracks(connection)
+        val owner = generation
         val constraints = MediaConstraints().apply {
             mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "false"))
             mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"))
@@ -529,14 +540,14 @@ class RtcClient(
         connection.createOffer(object : SdpObserverAdapter() {
             override fun onCreateSuccess(description: SessionDescription?) {
                 if (description == null) {
-                    mainHandler.post { failClosed("createOffer returned null") }
+                    onMain(owner) { failClosed("createOffer returned null") }
                     return
                 }
                 val munged = SdpMunger.forceH264ConstrainedBaseline(description.description, profile)
                 val local = SessionDescription(SessionDescription.Type.OFFER, munged)
                 connection.setLocalDescription(object : SdpObserverAdapter() {
                     override fun onSetSuccess() {
-                        mainHandler.post {
+                        onMain(owner) {
                             localDescriptionSet = true
                             applySenderLimits(connection)
                             flushLocalIce()
@@ -553,13 +564,13 @@ class RtcClient(
                     }
 
                     override fun onSetFailure(error: String?) {
-                        mainHandler.post { failClosed("setLocalDescription failed: $error") }
+                        onMain(owner) { failClosed("setLocalDescription failed: $error") }
                     }
                 }, local)
             }
 
             override fun onCreateFailure(error: String?) {
-                mainHandler.post { failClosed("createOffer failed: $error") }
+                onMain(owner) { failClosed("createOffer failed: $error") }
             }
         }, constraints)
     }
@@ -592,6 +603,7 @@ class RtcClient(
     }
 
     private fun closePeerConnection() {
+        generation++
         peerConnection?.let { connection ->
             try {
                 connection.close()
@@ -607,7 +619,6 @@ class RtcClient(
 
     private fun failClosed(message: String) {
         Log.e(TAG, "closing: $message")
-        listener.onTransportError(message)
         closing = true
         mainHandler.removeCallbacks(heartbeat)
         // Conformance §10.8: an unrecoverable error still ends the room politely.
@@ -618,6 +629,7 @@ class RtcClient(
         closePeerConnection()
         closeSocket()
         setState(ConnectionState.CLOSED)
+        listener.onFatalError(message)
     }
 
     private fun setState(newState: ConnectionState) {
@@ -630,11 +642,16 @@ class RtcClient(
     // WebRTC callbacks
     // ---------------------------------------------------------------------
 
-    private val peerConnectionObserver = object : PeerConnection.Observer {
+    /** Runs [block] on the main looper unless its peer connection was closed meanwhile. */
+    private fun onMain(owner: Int, block: () -> Unit) {
+        mainHandler.post { if (owner == generation) block() }
+    }
+
+    private inner class ConnectionObserver(private val owner: Int) : PeerConnection.Observer {
         override fun onSignalingChange(newState: PeerConnection.SignalingState?) = Unit
 
         override fun onIceConnectionChange(newState: PeerConnection.IceConnectionState?) {
-            mainHandler.post {
+            onMain(owner) {
                 when (newState) {
                     PeerConnection.IceConnectionState.CHECKING -> {
                         if (state == ConnectionState.PAIRED) setState(ConnectionState.NEGOTIATING)
@@ -642,22 +659,23 @@ class RtcClient(
                     PeerConnection.IceConnectionState.CONNECTED,
                     PeerConnection.IceConnectionState.COMPLETED,
                     -> setState(ConnectionState.STREAMING)
-                    PeerConnection.IceConnectionState.FAILED -> failClosed("ICE connection failed")
-                    PeerConnection.IceConnectionState.CLOSED -> setState(ConnectionState.CLOSED)
+                    PeerConnection.IceConnectionState.FAILED -> connectionLost("ICE failed")
                     else -> Unit
                 }
             }
         }
 
         override fun onConnectionChange(newState: PeerConnection.PeerConnectionState?) {
-            mainHandler.post {
+            onMain(owner) {
                 when (newState) {
                     PeerConnection.PeerConnectionState.CONNECTED -> setState(ConnectionState.STREAMING)
                     PeerConnection.PeerConnectionState.DISCONNECTED -> {
-                        if (state == ConnectionState.STREAMING) setState(ConnectionState.NEGOTIATING)
+                        // ICE may recover by itself, unless the receiver is already gone.
+                        if (webSocket == null) connectionLost("media interrupted, no signaling")
                     }
-                    PeerConnection.PeerConnectionState.FAILED -> failClosed("peer connection failed")
-                    PeerConnection.PeerConnectionState.CLOSED -> setState(ConnectionState.CLOSED)
+                    PeerConnection.PeerConnectionState.FAILED,
+                    PeerConnection.PeerConnectionState.CLOSED,
+                    -> connectionLost("peer connection $newState")
                     else -> Unit
                 }
             }
@@ -667,7 +685,7 @@ class RtcClient(
 
         override fun onIceGatheringChange(newState: PeerConnection.IceGatheringState?) {
             if (newState != PeerConnection.IceGatheringState.COMPLETE) return
-            mainHandler.post {
+            onMain(owner) {
                 if (!endOfCandidatesSent) {
                     // §10.5: candidate:null ends gathering. Queued if the local
                     // description is not applied yet, then flushed in order.
@@ -684,7 +702,7 @@ class RtcClient(
                 sdpMid = candidate.sdpMid,
                 sdpMLineIndex = candidate.sdpMLineIndex,
             )
-            mainHandler.post { sendLocalIce(payload) }
+            onMain(owner) { sendLocalIce(payload) }
         }
 
         override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) = Unit
