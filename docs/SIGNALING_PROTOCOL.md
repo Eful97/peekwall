@@ -546,11 +546,16 @@ Text messages are JSON, binary messages are chunks of the announced photo.
 
 | Message | Direction | Meaning |
 |---|---|---|
-| `{"type":"ready"}` | receiver → sender | The receiver can show photos. Without it, the sender must not send any |
-| `{"type":"photo","size":812345}` | sender → receiver | A JPEG of `size` bytes follows (24 MiB at most). Replaces an unfinished one |
+| `{"type":"ready","maxSide":1920,"preload":true}` | receiver → sender | The receiver can show photos. Without it, the sender must not send any. `maxSide` (optional, 3072 by default) is the longest side it wants, in pixels: small TVs ask for less. Without `preload` the sender must not use `preload` and `show` |
+| `{"type":"photo","id":7,"size":812345}` | sender → receiver | A JPEG of `size` bytes follows (24 MiB at most), to show at once. Replaces an unfinished one. `id` is optional |
+| `{"type":"preload","id":8,"size":790112}` | sender → receiver | Same, but only to hold: the user will probably ask for it next |
+| `{"type":"show","id":8}` | sender → receiver | Show a photo that is already held |
 | `{"type":"view","scale":2.5,"x":0.4,"y":0.6}` | sender → receiver | Zoom (1 = whole photo, 8 at most) and the point at the centre, 0 to 1 |
-| `{"type":"hide"}` | sender → receiver | Remove the photo |
+| `{"type":"hide"}` | sender → receiver | Remove the photo and everything held |
 | `{"type":"step","by":1}` | receiver → sender | The remote asks for the next (1) or previous (-1) photo |
+
+Both sides count the photos with an `id` the same way: the receiver holds the last 4
+received in full and drops the oldest, so the sender knows what is there without asking.
 
 ## 7. LAN discovery
 

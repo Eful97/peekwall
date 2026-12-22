@@ -683,7 +683,7 @@ class RtcReceiver(
             onMain {
                 // A late callback from a torn-down connection, or a second channel.
                 if (peerConnection == null || photoChannel != null) return@onMain
-                photoChannel = PhotoChannel(channel, listener)
+                photoChannel = PhotoChannel(appContext, channel, listener)
             }
         }
 

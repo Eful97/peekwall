@@ -24,6 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
+import com.smartmirror.sender.rtc.PhotoChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,6 +45,7 @@ class PhotoActivity : AppCompatActivity() {
     private lateinit var titleView: TextView
     private lateinit var statusView: TextView
     private var ready = false
+    private var lastShown = 0
     private val onStep = { by: Int -> pager.currentItem += by }
 
     /** Sharing again opens a newer viewer: this one must then leave the TV alone. */
@@ -84,8 +86,14 @@ class PhotoActivity : AppCompatActivity() {
 
     private fun send() {
         if (!ready || !inCharge) return
-        val uri = photos[pager.currentItem]
-        SenderController.showPhoto { loader.jpeg(uri) }
+        val current = pager.currentItem
+        // The direction of travel first.
+        val ahead = if (current < lastShown) -1 else 1
+        lastShown = current
+        val upcoming = listOf(current, current + ahead, current - ahead).filter { it in photos.indices }
+        SenderController.showPhotos(
+            upcoming.map { photos[it] }.distinct().map { uri -> PhotoChannel.Photo(uri) { loader.jpeg(uri, it) } },
+        )
     }
 
     private fun buildUi() {

@@ -20,6 +20,7 @@ import com.smartmirror.sender.protocol.Protocol
 import com.smartmirror.sender.protocol.RoomSummary
 import com.smartmirror.sender.protocol.ServerError
 import com.smartmirror.sender.protocol.Welcome
+import com.smartmirror.sender.rtc.PhotoChannel
 import com.smartmirror.sender.rtc.PhotoViewport
 import com.smartmirror.sender.rtc.RtcClient
 import com.smartmirror.sender.rtc.VideoProfile
@@ -196,8 +197,9 @@ object SenderController {
         }
     }
 
-    fun showPhoto(load: suspend () -> ByteArray?) {
-        rtc?.photos?.show(load)
+    /** Shows the first one; the others are the likely next ones. */
+    fun showPhotos(photos: List<PhotoChannel.Photo>) {
+        rtc?.photos?.show(photos)
     }
 
     fun setPhotoViewport(viewport: PhotoViewport) {

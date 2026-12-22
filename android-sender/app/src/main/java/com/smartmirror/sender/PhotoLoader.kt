@@ -7,6 +7,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.util.Log
 import android.util.LruCache
+import com.smartmirror.sender.rtc.PhotoChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -25,16 +26,27 @@ class PhotoLoader(private val resolver: ContentResolver, private val scope: Coro
         return loading.await()
     }
 
-    suspend fun jpeg(uri: Uri): ByteArray? {
+    suspend fun jpeg(uri: Uri, maxSide: Int): ByteArray? {
         val bitmap = bitmap(uri) ?: return null
         return withContext(Dispatchers.Default) {
-            ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }.toByteArray()
+            ByteArrayOutputStream().also { bitmap.within(maxSide).compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }.toByteArray()
         }
+    }
+
+    private fun Bitmap.within(maxSide: Int): Bitmap {
+        val ratio = maxSide.toFloat() / maxOf(width, height)
+        if (ratio >= 1f) return this
+        return Bitmap.createScaledBitmap(
+            this,
+            (width * ratio).toInt().coerceAtLeast(1),
+            (height * ratio).toInt().coerceAtLeast(1),
+            true,
+        )
     }
 
     private fun decode(uri: Uri): Bitmap? = try {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
-            val ratio = MAX_SIDE.toFloat() / maxOf(info.size.width, info.size.height)
+            val ratio = PhotoChannel.DEFAULT_MAX_SIDE.toFloat() / maxOf(info.size.width, info.size.height)
             if (ratio < 1f) {
                 decoder.setTargetSize(
                     (info.size.width * ratio).toInt().coerceAtLeast(1),
@@ -56,8 +68,5 @@ class PhotoLoader(private val resolver: ContentResolver, private val scope: Coro
     private companion object {
         const val TAG = "PhotoLoader"
         const val QUALITY = 90
-
-        /** Well above Full HD, so zooming in on the TV still finds detail. */
-        const val MAX_SIDE = 3072
     }
 }
