@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF09090B</color>
-    <color name="card">#FF18181B</color>
-    <color name="line">#FF27272A</color>
-    <color name="text">#FFFAFAFA</color>
-    <color name="text_muted">#FFA1A1AA</color>
-    <color name="accent">#FFFAFAFA</color>
-    <color name="accent_ink">#FF09090B</color>
-    <color name="danger">#FFF87171</color>
-    <color name="info">#FFFF6A27</color>
-    <color name="warning">#FFFBBF24</color>
-    <color name="success">#FF4ADE80</color>
-    <color name="control">#FF71717A</color>
+    <color name="bg">#FFF3F5F8</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="field">#FFE6EAF0</color>
+    <color name="line">#FFD3D9E2</color>
+    <color name="text">#FF14171C</color>
+    <color name="text_muted">#FF596372</color>
+    <color name="danger">#FFBA1A2B</color>
+    <color name="danger_bg">#FFFBE4E6</color>
+    <color name="warning">#FFB26A00</color>
+    <!-- Text and icons in the brand colour: the plain accent is too light on white. -->
+    <color name="accent_text">#FFB53C08</color>
+    <color name="ripple">#1F14171C</color>
+
+    <!-- Same in both themes. -->
+    <color name="accent">#FFFF6A27</color>
+    <color name="accent_ink">#FF14171C</color>
     <color name="logo_bg">#101012</color>
+    <color name="zxing_viewfinder_laser">@color/accent</color>
+    <color name="zxing_possible_result_points">@color/accent</color>
 </resources>

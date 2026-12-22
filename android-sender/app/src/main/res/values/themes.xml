@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.SmartMirror" parent="Theme.AppCompat.NoActionBar">
-        <item name="colorPrimary">@color/card</item>
-        <item name="colorPrimaryDark">@color/bg</item>
-        <item name="colorAccent">@color/info</item>
+    <style name="Theme.SmartMirror" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent_text</item>
+        <item name="colorOnPrimary">@color/surface</item>
+        <item name="colorSecondaryContainer">@color/text</item>
+        <item name="colorOnSecondaryContainer">@color/bg</item>
+        <item name="colorSurface">@color/bg</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/text_muted</item>
+        <item name="colorOutline">@color/line</item>
+        <item name="colorError">@color/danger</item>
+        <item name="android:colorBackground">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorHint">@color/text_muted</item>
     </style>

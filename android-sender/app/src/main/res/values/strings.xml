@@ -6,8 +6,7 @@
     <string name="action_stop">Stop</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_connect">Connect</string>
-    <string name="section_nearby">On this Wi-Fi</string>
-    <string name="searching">Looking for your TV…</string>
+    <string name="searching">Looking for your TV</string>
     <string name="searching_hint">Open Peekwall on the TV, on the same Wi-Fi as this phone. Using a computer? Scan its QR code.</string>
     <string name="tv_action">Tap to connect</string>
     <string name="pin_title">PIN for %1$s</string>
@@ -17,14 +16,14 @@
     <string name="address_message">The TV shows its address and PIN.</string>
     <string name="choose_screen">Choose the screen</string>
     <string name="quality_title">Picture quality</string>
-    <string name="quality_sharp">Sharp: 1080p, best for photos and text</string>
-    <string name="quality_smooth">Smooth: 720p, best for video and slower Wi-Fi</string>
+    <string name="quality_sharp">Sharp</string>
+    <string name="quality_smooth">Smooth</string>
     <string name="screen_generic">the screen</string>
-    <string name="phase_connecting">Connecting…</string>
+    <string name="phase_connecting">Connecting</string>
     <string name="phase_consent">Allow screen sharing</string>
-    <string name="phase_starting">Starting the video…</string>
+    <string name="phase_starting">Starting the video</string>
     <string name="phase_live">Your screen is live</string>
-    <string name="phase_reconnecting">Connection lost, reconnecting…</string>
+    <string name="phase_reconnecting">Reconnecting</string>
     <string name="live_on">Live on %1$s</string>
     <string name="privacy_hint">Everything on this phone is visible on the screen, notifications included.</string>
     <string name="audio_available">Sound: on</string>
@@ -36,7 +35,7 @@
     <string name="notification_title">Peekwall is sharing your screen</string>
     <string name="notification_preparing">Getting ready…</string>
     <string name="error_invalid_address">Check the address: it looks like 192.168.1.10</string>
-    <string name="error_invalid_pin">The PIN has 4 digits.</string>
+    <string name="error_invalid_pin">Check the 4 digits shown on the screen.</string>
     <string name="error_bad_qr">This is not a Peekwall QR code.</string>
     <string name="error_capture_denied">Without permission to share the screen, mirroring cannot start.</string>
     <string name="error_unreachable">Screen not reachable. Check that both devices are on the same Wi-Fi and Peekwall is open.</string>
@@ -56,4 +55,12 @@
     <string name="permissions_title">Before you start</string>
     <string name="permissions_message">Android will ask to record audio and to show notifications. Peekwall needs the first to send the phone’s sound to the TV, never the microphone, and the second to let you stop at any time. You can refuse: mirroring works without sound.</string>
     <string name="action_continue">Continue</string>
+    <string name="tv_found">Your TV is ready</string>
+    <string name="tvs_found">Choose your TV</string>
+    <string name="quality_sharp_hint">1080p, best for photos and text</string>
+    <string name="quality_smooth_hint">720p, best for video and slower Wi-Fi</string>
+    <string name="caption_wait">This takes a few seconds</string>
+    <string name="caption_consent">Android is asking for your permission</string>
+    <string name="caption_live">Mirroring now</string>
+    <string name="caption_reconnecting">The connection dropped. No need to do anything.</string>
 </resources>

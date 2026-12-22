@@ -1,25 +1,38 @@
 :root {
-  color-scheme: dark;
-  --bg: #09090B;
-  --bg-elevated: #18181B;
-  --bg-soft: #18181B;
-  --line: #27272A;
-  --line-strong: #71717A;
-  --text: #FAFAFA;
-  --text-muted: #A1A1AA;
+  color-scheme: light dark;
+  --bg: #F3F5F8;
+  --surface: #FFFFFF;
+  --field: #E6EAF0;
+  --line: #D3D9E2;
+  --control: #7B8696;
+  --text: #14171C;
+  --text-muted: #596372;
   --accent: #FF6A27;
-  --accent-strong: #FF6A27;
-  --accent-ink: #09090B;
-  --danger: #F87171;
-  --warning: #FBBF24;
-  --success: #4ADE80;
-  --radius: 8px;
-  font-family:
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
+  --accent-ink: #14171C;
+  --waves: rgba(255, 106, 39, 0.10);
+  --danger: #BA1A2B;
+  --danger-bg: #FBE4E6;
+  --warning: #B26A00;
+  --success: #1B8A4B;
+  --radius: 18px;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0F1216;
+    --surface: #1A1F26;
+    --field: #2A313B;
+    --line: #333B47;
+    --control: #75808F;
+    --text: #F2F5F9;
+    --text-muted: #A0ABBA;
+    --waves: rgba(255, 106, 39, 0.09);
+    --danger: #FF8A8F;
+    --danger-bg: #3A1D22;
+    --warning: #FFC24B;
+    --success: #5BD88B;
+  }
 }
 
 * {
@@ -36,18 +49,32 @@ body {
   min-height: 100%;
 }
 
+/* The logo's waves, spreading from the corner of the page as on the TV. */
 body {
-  background: var(--bg);
+  background:
+    repeating-radial-gradient(circle at 0 100%, transparent 0 58px, var(--waves) 59px 91px, transparent 92px 116px)
+      fixed,
+    var(--bg);
   color: var(--text);
   min-height: 100vh;
 }
 
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 0 100%, transparent, var(--bg) min(85vw, 1100px));
+}
+
 .app-shell {
   margin: 0 auto;
-  max-width: 1180px;
-  padding: 28px clamp(16px, 3vw, 40px) 40px;
+  max-width: 1120px;
+  min-height: 100vh;
+  padding: 28px clamp(16px, 4vw, 48px) 28px;
   display: grid;
-  gap: 18px;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 24px;
 }
 
 /* ------------------------------------------------------------------ header */
@@ -74,14 +101,8 @@ body {
 
 .brand h1 {
   margin: 0;
-  font-size: 22px;
-  letter-spacing: 0.01em;
-}
-
-.brand p {
-  margin: 2px 0 0;
-  color: var(--text-muted);
-  font-size: 13px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
 }
 
 .status {
@@ -106,9 +127,8 @@ body {
   gap: 8px;
   padding: 7px 13px;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: var(--bg-soft);
-  font-size: 12px;
+  background: var(--field);
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -170,8 +190,8 @@ body {
 input[type="text"] {
   width: 100%;
   padding: 11px 13px;
-  border-radius: 8px;
-  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  border: 1px solid var(--control);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -183,7 +203,7 @@ input[type="text"] {
 }
 
 input[type="text"]:focus-visible {
-  border-color: var(--accent-strong);
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
 }
 
@@ -200,7 +220,7 @@ button {
   font-size: 14px;
   font-weight: 600;
   padding: 11px 18px;
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid transparent;
   cursor: pointer;
   transition: transform 90ms ease, filter 120ms ease, background 120ms ease;
@@ -226,19 +246,17 @@ button:disabled {
 }
 
 button.primary {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 button.secondary {
-  background: var(--bg-soft);
-  border-color: var(--line-strong);
+  background: var(--field);
   color: var(--text);
 }
 
 button.danger {
-  background: transparent;
-  border-color: var(--danger);
+  background: var(--danger-bg);
   color: var(--danger);
 }
 
@@ -253,54 +271,44 @@ button.ghost {
 /* ------------------------------------------------------------------ stage */
 
 .stage {
-  min-height: 420px;
+  display: grid;
+  align-content: center;
 }
 
-.panel {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg);
-  padding: clamp(18px, 3vw, 30px);
+.pairing {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: clamp(28px, 6vw, 80px);
+  align-items: center;
 }
 
-.panel-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  align-items: flex-start;
-  margin-bottom: 24px;
+.pairing h2 {
+  margin: 0 0 12px;
+  font-size: clamp(34px, 5vw, 54px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
-.panel-heading h2 {
-  margin: 0 0 6px;
-  font-size: clamp(20px, 3vw, 28px);
-}
-
-.panel-heading p {
+.lead {
   margin: 0;
   color: var(--text-muted);
-  font-size: 14px;
-  max-width: 620px;
+  font-size: 18px;
+  line-height: 1.5;
+  max-width: 46ch;
+}
+
+.lead.small {
+  font-size: 15px;
+}
+
+.lead .mono {
+  color: var(--text);
 }
 
 .chip {
   color: var(--text-muted);
   font-size: 13px;
   white-space: nowrap;
-}
-
-.pairing-grid {
-  display: grid;
-  grid-template-columns: minmax(250px, 1fr) minmax(280px, 1.15fr);
-  gap: clamp(18px, 3vw, 34px);
-  align-items: center;
-}
-
-.pin-card {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg-soft);
-  padding: clamp(18px, 3vw, 28px);
 }
 
 .label {
@@ -311,50 +319,31 @@ button.ghost {
 }
 
 .pin {
-  display: block;
-  margin: 8px 0 22px;
-  font-size: clamp(52px, 9vw, 86px);
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-.pair-meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.pair-meta strong {
-  display: block;
-  margin-top: 5px;
-  font-size: 20px;
-  letter-spacing: 0.06em;
-}
-
-.pair-meta .code {
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 18px;
-}
-
-.expiry-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  margin: 28px 0 18px;
 }
 
-.expiry-row .mono {
-  color: var(--accent);
-  font-size: 16px;
+.pin span {
+  display: grid;
+  place-items: center;
+  width: clamp(58px, 7vw, 84px);
+  aspect-ratio: 5 / 6;
+  border-radius: var(--radius);
+  background: var(--field);
+  font-size: clamp(36px, 4.6vw, 56px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pairing-actions {
+  align-items: center;
+  margin-top: 26px;
+}
+
+.expiry {
+  color: var(--text-muted);
+  font-size: 15px;
 }
 
 .mono {
@@ -362,27 +351,21 @@ button.ghost {
   font-variant-numeric: tabular-nums;
 }
 
-.qr-card {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-}
-
 .qr-frame {
-  width: min(300px, 100%);
+  width: min(340px, 100%);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  padding: 14px;
-  border-radius: 8px;
+  padding: 20px;
+  border-radius: 28px;
   background: #ffffff;
 }
 
 #qr-canvas {
   width: 100%;
   height: 100%;
-  max-width: 260px;
-  max-height: 260px;
+  max-width: 300px;
+  max-height: 300px;
   image-rendering: pixelated;
 }
 
@@ -399,15 +382,8 @@ button.ghost {
   text-align: left;
 }
 
-.qr-endpoint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
 .hint {
-  margin: 22px 0 0;
+  margin: 16px 0 0;
   color: var(--text-muted);
   font-size: 14px;
   max-width: 65ch;
@@ -441,8 +417,8 @@ button.ghost {
   display: grid;
   place-items: center;
   padding: 24px;
-  color: var(--text-muted);
-  font-size: 15px;
+  color: #A0ABBA;
+  font-size: 17px;
   text-align: center;
   pointer-events: none;
 }
@@ -455,15 +431,17 @@ button.ghost {
   grid-template-columns: repeat(3, auto);
   gap: 9px 18px;
   padding: 12px 15px;
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(9, 9, 11, 0.85);
+  background: rgba(15, 18, 22, 0.88);
+  color: #F2F5F9;
   font-size: 12px;
   pointer-events: none;
 }
 
 .stats-overlay .label {
-  font-size: 9px;
+  color: #A0ABBA;
+  font-size: 11px;
 }
 
 .stats-overlay strong {
@@ -550,7 +528,7 @@ button.ghost {
 
 .log-entry code {
   color: var(--text);
-  background: var(--bg-soft);
+  background: var(--field);
   border-radius: 4px;
   padding: 0 5px;
   font-size: 11px;
@@ -601,12 +579,9 @@ button.ghost {
     grid-template-columns: 1fr;
   }
 
-  .pairing-grid {
+  .pairing {
     grid-template-columns: 1fr;
-  }
-
-  .qr-card {
-    order: -1;
+    justify-items: start;
   }
 
   .status {
@@ -624,10 +599,6 @@ button.ghost {
 @media (max-width: 520px) {
   .app-shell {
     padding: 18px 12px 28px;
-  }
-
-  .pin {
-    font-size: 56px;
   }
 
   .stats-overlay {

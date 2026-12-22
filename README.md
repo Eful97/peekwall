@@ -12,7 +12,7 @@
 </p>
 <p align="center"><img src="docs/screenshots/web.png" alt="Receiver in the browser" width="80%"></p>
 
-The apps speak English and Italian, following the device language.
+The apps speak English and Italian, following the device language. On the phone and in the browser, the light or dark theme follows the system.
 
 ## Download
 
@@ -21,6 +21,8 @@ The apps speak English and Italian, following the device language.
 | Phone (Android 10+) | [Peekwall-phone.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-phone.apk) |
 | Android TV / Google TV (9+) | [Peekwall-androidtv.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-androidtv.apk) |
 | Amazon Fire TV (Fire OS 7+) | [Peekwall-firetv.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-firetv.apk) |
+
+**Updating from 0.1.x?** Uninstall the old apps first, on both phone and TV: from 0.2.0 they have a new identity, so they would be installed next to the old ones.
 
 Fire TV models running **Vega OS** cannot install APKs and are not supported.
 

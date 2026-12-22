@@ -36,7 +36,7 @@ class StatsOverlay(context: Context) : TextView(context) {
 
     init {
         setTextColor(UiKit.TEXT)
-        setBackgroundColor(Color.parseColor("#B3000000"))
+        background = UiKit.rounded(context, Color.parseColor("#D90F1216"))
         textSize = 15f
         typeface = android.graphics.Typeface.MONOSPACE
         gravity = Gravity.START

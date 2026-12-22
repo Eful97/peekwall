@@ -12,7 +12,7 @@
 </p>
 <p align="center"><img src="docs/screenshots/web.png" alt="Ricevitore nel browser" width="80%"></p>
 
-Le app sono in italiano e inglese, secondo la lingua del dispositivo.
+Le app sono in italiano e inglese, secondo la lingua del dispositivo. Su telefono e browser il tema chiaro o scuro segue quello del sistema.
 
 ## Scarica
 
@@ -21,6 +21,8 @@ Le app sono in italiano e inglese, secondo la lingua del dispositivo.
 | Telefono (Android 10+) | [Peekwall-phone.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-phone.apk) |
 | Android TV / Google TV (9+) | [Peekwall-androidtv.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-androidtv.apk) |
 | Amazon Fire TV (Fire OS 7+) | [Peekwall-firetv.apk](https://github.com/Eful97/peekwall/releases/latest/download/Peekwall-firetv.apk) |
+
+**Aggiorni dalla 0.1.x?** Disinstalla prima le vecchie app, sia sul telefono sia sulla TV: dalla 0.2.0 hanno una nuova identità e si installerebbero accanto a quelle vecchie.
 
 I Fire TV con **Vega OS** non permettono di installare APK e non sono supportati.
 

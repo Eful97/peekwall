@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Peekwall</string>
-    <string name="step_wifi">Connect phone and TV to the same Wi-Fi</string>
-    <string name="step_open">Open Peekwall on your phone</string>
-    <string name="step_pair">Pick this TV and enter the PIN, or scan the QR</string>
-    <string name="this_tv">This TV: %1$s</string>
-    <string name="this_tv_address">This TV: %1$s  ·  %2$s</string>
-    <string name="pin_label">PIN</string>
-    <string name="qr_caption">Scan with the Peekwall app</string>
+    <string name="qr_caption">Or scan it with Peekwall</string>
     <string name="qr_description">Pairing QR code</string>
     <string name="new_code">New code</string>
     <string name="preparing_code">Preparing the code…</string>
-    <string name="ready">Ready: connect your phone</string>
+    <string name="ready">Ready for your phone</string>
     <string name="no_network">Connect the TV to your network</string>
     <string name="server_failed">Peekwall could not start: close the app and open it again</string>
     <string name="connected_to">Connected to %1$s</string>
@@ -33,4 +27,8 @@
     <string name="generic_phone">phone</string>
     <string name="zoom_hint">OK: zoom  ·  Arrows: move  ·  Back: exit</string>
     <string name="stats_waiting">Statistics: waiting for the video…</string>
+    <string name="pair_title">Connect your phone</string>
+    <string name="pair_instructions">Open Peekwall on a phone on the same Wi-Fi,\nchoose %1$s and enter this PIN.</string>
+    <string name="tv_address">%1$s  ·  %2$s</string>
+    <string name="pin_description">PIN %1$s</string>
 </resources>

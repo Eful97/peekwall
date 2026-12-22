@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
       content="Duplica lo schermo del telefono su questo computer o TV."
@@ -17,10 +17,7 @@
       <header class="topbar">
         <div class="brand">
           <svg class="brand-mark" viewBox="69 79 1116 1096" aria-hidden="true"><rect x="75" y="85" width="1104" height="1084" rx="240" fill="#101012" stroke="#27272A" stroke-width="12"/><g transform="translate(-10 -7)"><path d="M963.5 466V410A43 43 0 0 0 920.5 367H287.5A43 43 0 0 0 244.5 410V766A43 43 0 0 0 287.5 809H731" fill="none" stroke="#FAFAFA" stroke-width="35"/><path d="M526 824H568A1 1 0 0 1 569 825V858A1 1 0 0 1 568 859H526A1 1 0 0 1 525 858V825A1 1 0 0 1 526 824Z" fill="#FAFAFA"/><path d="M434 855H659A17 17 0 0 1 676 872V872A17 17 0 0 1 659 889H434A17 17 0 0 1 417 872V872A17 17 0 0 1 434 855Z" fill="#FAFAFA"/><path d="M812 502H986A47 47 0 0 1 1033 549V856A47 47 0 0 1 986 903H812A47 47 0 0 1 765 856V549A47 47 0 0 1 812 502Z" fill="none" stroke="#FAFAFA" stroke-width="31"/><path d="M866 539H932A11 11 0 0 1 943 550V550A11 11 0 0 1 932 561H866A11 11 0 0 1 855 550V550A11 11 0 0 1 866 539Z" fill="#FAFAFA"/><path d="M341 479A14 14 0 0 1 355 465H365A262 262 0 0 1 627 713A14 14 0 0 1 613 727H592A14 14 0 0 1 578 713A213 213 0 0 0 365 514H355A14 14 0 0 1 341 500Z" fill="#FF6A27"/><path d="M341 567A14 14 0 0 1 355 553H365A173 173 0 0 1 538 713A14 14 0 0 1 524 727H504A14 14 0 0 1 490 713A125 125 0 0 0 365 601H355A14 14 0 0 1 341 587Z" fill="#FF6A27"/><path d="M341 654A14 14 0 0 1 355 640H359A87 87 0 0 1 446 727H355A14 14 0 0 1 341 713Z" fill="#FF6A27"/></g></svg>
-          <div>
-            <h1>Peekwall</h1>
-            <p>Schermo del telefono sul grande schermo</p>
-          </div>
+          <h1>Peekwall</h1>
         </div>
         <div class="status" role="status" aria-live="polite">
           <span id="connection-state" class="badge" data-state="idle">In attesa</span>
@@ -30,49 +27,22 @@
 
       <main class="stage">
         <section id="pairing-panel" class="panel pairing" aria-labelledby="pairing-title">
-          <div class="panel-heading">
-            <div>
-              <h2 id="pairing-title">Collega il telefono</h2>
-              <p>Apri Peekwall sul telefono (stessa rete Wi-Fi) e premi “Scansiona il QR”.</p>
+          <div class="pairing-text">
+            <h2 id="pairing-title">Collega il telefono</h2>
+            <p class="lead">Apri Peekwall su un telefono nello stesso Wi-Fi, premi “Scansiona il QR” e inquadra il codice.</p>
+            <output id="pin-value" class="pin" aria-label="PIN">—</output>
+            <p class="lead small">Senza fotocamera: premi “Inserisci l’indirizzo” e scrivi <span id="qr-endpoint" class="mono">—</span> con questo PIN.</p>
+            <div class="button-row pairing-actions">
+              <button id="rotate-button" type="button" class="secondary">Nuovo codice</button>
+              <span class="expiry">Scade tra <span id="countdown-value" class="mono">—</span></span>
             </div>
+            <p id="pairing-hint" class="hint" aria-live="polite">Preparo il codice…</p>
           </div>
 
-          <div class="pairing-grid">
-            <div class="pin-card">
-              <span class="label">PIN</span>
-              <output id="pin-value" class="pin" aria-label="PIN">—</output>
-              <div class="pair-meta">
-                <div>
-                  <span class="label">Stanza</span>
-                  <strong id="room-value">—</strong>
-                </div>
-                <div>
-                  <span class="label">Codice</span>
-                  <strong id="code-value" class="code">—</strong>
-                </div>
-              </div>
-              <div class="expiry-row">
-                <span class="label">Scade tra</span>
-                <span id="countdown-value" class="mono">—</span>
-              </div>
-            </div>
-
-            <div class="qr-card">
-              <div class="qr-frame">
-                <canvas id="qr-canvas" width="260" height="260" aria-label="QR di abbinamento"></canvas>
-                <pre id="qr-fallback" class="qr-fallback" hidden></pre>
-              </div>
-              <p class="qr-endpoint">Server <span id="qr-endpoint" class="mono">—</span></p>
-            </div>
+          <div class="qr-frame">
+            <canvas id="qr-canvas" width="300" height="300" aria-label="QR di abbinamento"></canvas>
+            <pre id="qr-fallback" class="qr-fallback" hidden></pre>
           </div>
-
-          <div class="button-row">
-            <button id="rotate-button" type="button" class="secondary">Nuovo codice</button>
-          </div>
-          <p class="hint">iPhone o iPad: Centro di Controllo → Duplica schermo → <strong>uxplay-windows</strong> (il video compare sul computer con Peekwall).</p>
-          <p id="pairing-hint" class="hint" aria-live="polite">
-            Preparo il codice…
-          </p>
         </section>
 
         <section id="player-panel" class="panel player" aria-labelledby="player-title" hidden>
@@ -110,6 +80,8 @@
 
       <details class="advanced">
         <summary>Impostazioni avanzate</summary>
+      <p class="hint">iPhone o iPad: Centro di Controllo → Duplica schermo → <strong>uxplay-windows</strong> (il video compare sul computer con Peekwall).</p>
+      <p class="hint">Stanza <strong id="room-value" class="mono">—</strong> · Codice <strong id="code-value" class="mono">—</strong></p>
       <section class="connection-bar" aria-label="Connessione al server">
         <label class="field">
           <span>Server</span>

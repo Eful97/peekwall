@@ -215,8 +215,19 @@ function stopCountdown(): void {
   }
 }
 
+/** One tile per digit, as on the TV and on the phone; empty tiles while there is no PIN. */
+function showPin(pin?: string): void {
+  pinValue.replaceChildren(
+    ...Array.from(pin ?? '    ', (digit) => {
+      const tile = document.createElement('span');
+      tile.textContent = digit.trim();
+      return tile;
+    }),
+  );
+}
+
 function resetPairingDisplay(): void {
-  pinValue.textContent = '—';
+  showPin();
   codeValue.textContent = '—';
   roomValue.textContent = '—';
   qrEndpoint.textContent = '—';
@@ -242,7 +253,7 @@ async function renderQr(uri: string | undefined): Promise<void> {
 
   const parsed = parsePairUri(uri);
   if (parsed.ok) {
-    qrEndpoint.textContent = `ws://${parsed.target.host}:${parsed.target.port}`;
+    qrEndpoint.textContent = `${parsed.target.host}:${parsed.target.port}`;
   } else {
     qrEndpoint.textContent = 'QR non valido';
     logger.warn(`server supplied an invalid QR URI: ${parsed.error}`);
@@ -252,7 +263,7 @@ async function renderQr(uri: string | undefined): Promise<void> {
     await QRCode.toCanvas(qrCanvas, uri, {
       errorCorrectionLevel: 'M',
       margin: 1,
-      width: 260,
+      width: 300,
       color: { dark: '#0b1020', light: '#ffffff' },
     });
     if (generation !== qrRenderGeneration) return;
@@ -298,7 +309,7 @@ function pairingUri(
 }
 
 function renderPairing(welcome: WelcomePayload): void {
-  pinValue.textContent = welcome.pin ?? '—';
+  showPin(welcome.pin ?? undefined);
   codeValue.textContent = welcome.code ?? '—';
   roomValue.textContent = welcome.roomId ?? '—';
   currentExpiresAt =
@@ -311,7 +322,7 @@ function renderPairing(welcome: WelcomePayload): void {
 }
 
 function applyQrPayload(payload: QrPayload): void {
-  pinValue.textContent = payload.pin ?? pinValue.textContent ?? '—';
+  if (payload.pin) showPin(payload.pin);
   codeValue.textContent = payload.code ?? codeValue.textContent ?? '—';
   roomValue.textContent = payload.roomId ?? roomValue.textContent ?? '—';
   if (payload.expiresAt !== undefined) {
@@ -319,7 +330,7 @@ function applyQrPayload(payload: QrPayload): void {
     startCountdown();
   }
   void renderQr(pairingUri(payload.roomId, payload.code, payload.uri));
-  setPairingHint('Pairing code rotated. Scan the new QR code or type the new PIN.');
+  setPairingHint('Codice nuovo: inquadra il QR o usa il nuovo PIN.');
 }
 
 // ---------------------------------------------------------------------------
@@ -794,7 +805,7 @@ rotateButton.addEventListener('click', () => {
     return;
   }
   if (!signaling.rotateQr()) {
-    setPairingHint('Could not request a QR rotation.');
+    setPairingHint('Non riesco a chiedere un nuovo codice.');
     return;
   }
   rotateButton.disabled = true;

@@ -5,30 +5,36 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.transition.TransitionManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
-import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanIntentResult
 import com.journeyapps.barcodescanner.ScanOptions
@@ -58,23 +64,26 @@ class MainActivity : AppCompatActivity() {
         /** Process-wide: the activity may be recreated behind the consent dialog. */
         private var consentLaunched = false
         private var awaitingPermissions: StreamRequest? = null
+        private const val MAX_WIDTH = 520
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var discovery: TvDiscovery
 
+    private lateinit var content: LinearLayout
+    private lateinit var headline: TextView
+    private lateinit var messageView: TextView
     private lateinit var idlePanel: LinearLayout
     private lateinit var tvList: LinearLayout
-    private lateinit var searchingRow: View
-    private lateinit var qualityButton: Button
+    private lateinit var searchingPanel: View
+    private lateinit var scanButton: MaterialButton
+    private lateinit var qualityHint: TextView
     private lateinit var sessionPanel: LinearLayout
-    private lateinit var phaseDot: View
-    private lateinit var phaseView: TextView
-    private lateinit var screenView: TextView
+    private lateinit var sessionScreen: ScreenView
     private lateinit var audioView: TextView
     private lateinit var privacyView: TextView
-    private lateinit var stopButton: Button
-    private lateinit var messageView: TextView
+    private lateinit var stopButton: MaterialButton
+    private var tvCount = 0
     private var roomDialog: AlertDialog? = null
 
     private val projectionLauncher = registerForActivityResult(
@@ -109,6 +118,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         buildUi()
         discovery = TvDiscovery(this, ::renderTvs)
@@ -153,7 +163,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         // "Record audio" alone would look like eavesdropping: say what it is for.
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.permissions_title)
             .setMessage(R.string.permissions_message)
             .setPositiveButton(R.string.action_continue) { _, _ ->
@@ -187,75 +197,98 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun askPin(request: StreamRequest, error: String? = null) {
-        val pinInput = pinInput().apply { this.error = error }
         val name = request.screenName ?: getString(R.string.screen_generic)
-        formDialog(getString(R.string.pin_title, name), R.string.pin_message, pinInput) {
-            val pin = readPin(pinInput) ?: return@formDialog false
+        val pinField = PinField(this)
+        formSheet(getString(R.string.pin_title, name), R.string.pin_message, pinField, error = error) {
+            val pin = readPin(pinField) ?: return@formSheet R.string.error_invalid_pin
             connect(request.copy(pin = pin))
-            true
+            null
         }
     }
 
     private fun askAddress() {
-        val addressInput = input(R.string.hint_address, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
-        addressInput.setText(Settings.lastAddress(this))
-        val pinInput = pinInput()
-        formDialog(getString(R.string.action_address), R.string.address_message, addressInput, pinInput) {
+        val addressInput = EditText(this).apply {
+            hint = getString(R.string.hint_address)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine()
+            textSize = 18f
+            setBackgroundResource(R.drawable.input)
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setText(Settings.lastAddress(this@MainActivity))
+        }
+        val pinField = PinField(this)
+        formSheet(getString(R.string.action_address), R.string.address_message, pinField, addressInput) {
             val address = addressInput.text.toString().trim()
             val host = address.substringBefore(':')
             val port = if (':' in address) address.substringAfter(':').toIntOrNull() else Protocol.PORT
             if (!host.matches(Regex("[A-Za-z0-9.-]+")) || port == null || port !in 1..65535) {
-                addressInput.error = getString(R.string.error_invalid_address)
-                return@formDialog false
+                return@formSheet R.string.error_invalid_address
             }
-            val pin = readPin(pinInput) ?: return@formDialog false
+            val pin = readPin(pinField) ?: return@formSheet R.string.error_invalid_pin
             Settings.setLastAddress(this, address)
             connect(StreamRequest(host = host, port = port, pin = pin))
-            true
+            null
         }
     }
 
-    private fun readPin(field: EditText): String? {
-        val pin = field.text.toString().trim()
-        if (PinValidator.validate(pin) == PinValidation.Valid) return pin
-        field.error = getString(R.string.error_invalid_pin)
-        return null
-    }
+    private fun readPin(field: EditText): String? =
+        field.text.toString().trim().takeIf { PinValidator.validate(it) == PinValidation.Valid }
 
-    /** [onConfirm] returns false to keep the dialog open, with the error on its field. */
-    private fun formDialog(title: String, @StringRes message: Int, vararg fields: EditText, onConfirm: () -> Boolean) {
-        val form = column().apply { setPadding(dp(24), dp(12), dp(24), 0) }
-        fields.forEach { form.addView(it, spaced(8)) }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setView(form)
-            .setPositiveButton(R.string.action_connect, null)
-            .setNegativeButton(R.string.action_cancel, null)
-            .create()
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-        dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (onConfirm()) dialog.dismiss() }
-        (fields.firstOrNull { it.text.isEmpty() } ?: fields.first()).requestFocus()
-    }
-
-    private fun chooseQuality() {
-        val labels = arrayOf(getString(R.string.quality_sharp), getString(R.string.quality_smooth))
-        AlertDialog.Builder(this)
-            .setTitle(R.string.quality_title)
-            .setSingleChoiceItems(labels, if (Settings.isSmooth(this)) 1 else 0) { dialog, index ->
-                Settings.setSmooth(this, index == 1)
-                renderQuality()
-                dialog.dismiss()
+    /**
+     * Bottom sheet that confirms by itself once the PIN is complete.
+     * [onConfirm] returns the error to show, or null to close the sheet.
+     */
+    private fun formSheet(
+        title: String,
+        @StringRes message: Int,
+        pinField: PinField,
+        addressInput: EditText? = null,
+        error: String? = null,
+        onConfirm: () -> Int?,
+    ) {
+        val sheet = BottomSheetDialog(this)
+        val errorView = text(15f, R.color.danger).apply {
+            text = error
+            visibility = visibleIf(error != null)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        val confirm = {
+            val problem = onConfirm()
+            if (problem == null) {
+                sheet.dismiss()
+            } else {
+                errorView.setText(problem)
+                errorView.visibility = View.VISIBLE
             }
-            .show()
+        }
+        val form = column().apply { setPadding(dp(24), dp(28), dp(24), dp(24)) }
+        form.addView(title(24f).apply { text = title })
+        form.addView(text(16f, R.color.text_muted).apply { setText(message) }, spaced(6))
+        addressInput?.let {
+            form.addView(it, spaced(20))
+            form.addView(title(16f).apply { setText(R.string.hint_pin) }, spaced(20))
+        }
+        form.addView(pinField, spaced(if (addressInput == null) 24 else 8, 72))
+        form.addView(errorView, spaced(12))
+        form.addView(primaryButton(R.string.action_connect) { confirm() }, spaced(20, 60))
+        pinField.doAfterTextChanged { if (it?.length == PinValidator.LENGTH) confirm() }
+
+        sheet.setContentView(ScrollView(this).apply { addView(form) })
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        @Suppress("DEPRECATION") // Still what makes a bottom sheet move above the keyboard.
+        sheet.window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+        )
+        sheet.show()
+        (addressInput?.takeIf { it.text.isEmpty() } ?: pinField).requestFocus()
     }
 
     private fun offerCrashReport() {
         val file = PeekwallApp.crashFile(this)
         if (!file.exists()) return
         val report = file.readText()
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.crash_title)
             .setMessage(R.string.crash_message)
             .setPositiveButton(R.string.crash_share) { _, _ ->
@@ -273,14 +306,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun render(state: SenderUiState) {
         val idle = state.phase == Phase.IDLE
+        if (idle != (idlePanel.visibility == View.VISIBLE)) TransitionManager.beginDelayedTransition(content)
         idlePanel.visibility = visibleIf(idle)
         sessionPanel.visibility = visibleIf(!idle)
         if (state.phase != Phase.CONSENT) consentLaunched = false
+        headline.setText(if (idle) idleHeadline() else phaseText(state.phase))
 
-        phaseView.setText(phaseText(state.phase))
-        phaseDot.backgroundTintList = ColorStateList.valueOf(getColor(phaseColor(state.phase)))
-        screenView.text = state.screenName
-        screenView.visibility = visibleIf(state.screenName != null)
+        sessionScreen.look = phaseLook(state.phase)
+        sessionScreen.setTexts(state.screenName ?: getString(R.string.app_name), getString(phaseCaption(state.phase)))
         val capturing = state.phase >= Phase.STARTING
         val audio = audioText(state)
         audioView.text = audio?.let(::getString)
@@ -292,7 +325,9 @@ class MainActivity : AppCompatActivity() {
             state.messageArg?.let { getString(resource, it) } ?: getString(resource)
         }
         messageView.text = message
-        messageView.setTextColor(getColor(if (state.isError) R.color.danger else R.color.text_muted))
+        messageView.setTextColor(getColor(if (state.isError) R.color.danger else R.color.text))
+        messageView.backgroundTintList =
+            ColorStateList.valueOf(getColor(if (state.isError) R.color.danger_bg else R.color.surface))
         messageView.visibility = visibleIf(message != null)
 
         // Dialogs and the consent screen need a resumed activity; onResume renders again.
@@ -313,7 +348,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (roomDialog != null) return
         val rooms = state.roomChoices
-        roomDialog = AlertDialog.Builder(this)
+        roomDialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.choose_screen)
             .setItems(rooms.map { "${it.name} · ${it.roomId}" }.toTypedArray()) { _, index ->
                 SenderController.chooseRoom(rooms[index].roomId)
@@ -323,30 +358,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderTvs(tvs: List<FoundTv>) {
-        searchingRow.visibility = visibleIf(tvs.isEmpty())
+        if ((tvCount == 0) != tvs.isEmpty()) TransitionManager.beginDelayedTransition(content)
+        tvCount = tvs.size
+        if (SenderController.state.value.phase == Phase.IDLE) headline.setText(idleHeadline())
+        searchingPanel.visibility = visibleIf(tvs.isEmpty())
+        // The TV itself is the main action once there is one.
+        paintButton(scanButton, primary = tvs.isEmpty())
         tvList.removeAllViews()
         for (tv in tvs) {
-            val item = column().apply {
-                setBackgroundResource(R.drawable.btn_secondary)
-                setPadding(dp(18), dp(14), dp(18), dp(14))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
+            val screen = ScreenView(this).apply {
+                look = ScreenView.Look.READY
+                setTexts(tv.name, getString(R.string.tv_action))
+                onTap {
                     SenderController.messageShown()
                     askPin(StreamRequest(host = tv.host, port = tv.port, screenName = tv.name))
                 }
             }
-            item.addView(text(18f).apply {
-                text = tv.name
-                typeface = Typeface.DEFAULT_BOLD
-            })
-            item.addView(text(14f, R.color.text_muted).apply { setText(R.string.tv_action) })
-            tvList.addView(item, spaced(8))
+            tvList.addView(screen, spaced(20))
         }
     }
 
+    @StringRes
+    private fun idleHeadline() = when (tvCount) {
+        0 -> R.string.searching
+        1 -> R.string.tv_found
+        else -> R.string.tvs_found
+    }
+
     private fun renderQuality() {
-        qualityButton.setText(if (Settings.isSmooth(this)) R.string.quality_smooth else R.string.quality_sharp)
+        qualityHint.setText(
+            if (Settings.isSmooth(this)) R.string.quality_smooth_hint else R.string.quality_sharp_hint,
+        )
     }
 
     private fun visibleIf(condition: Boolean) = if (condition) View.VISIBLE else View.GONE
@@ -368,11 +410,18 @@ class MainActivity : AppCompatActivity() {
         Phase.RECONNECTING -> R.string.phase_reconnecting
     }
 
-    @ColorRes
-    private fun phaseColor(phase: Phase): Int = when (phase) {
-        Phase.LIVE -> R.color.success
-        Phase.RECONNECTING -> R.color.warning
-        else -> R.color.info
+    @StringRes
+    private fun phaseCaption(phase: Phase): Int = when (phase) {
+        Phase.IDLE, Phase.CONNECTING, Phase.STARTING -> R.string.caption_wait
+        Phase.CONSENT -> R.string.caption_consent
+        Phase.LIVE -> R.string.caption_live
+        Phase.RECONNECTING -> R.string.caption_reconnecting
+    }
+
+    private fun phaseLook(phase: Phase): ScreenView.Look = when (phase) {
+        Phase.LIVE -> ScreenView.Look.LIVE
+        Phase.RECONNECTING -> ScreenView.Look.RECONNECTING
+        else -> ScreenView.Look.CONNECTING
     }
 
     // ---------------------------------------------------------------------
@@ -384,123 +433,117 @@ class MainActivity : AppCompatActivity() {
             fitsSystemWindows = true
             isFillViewport = true
         }
-        val column = column().apply { setPadding(dp(20), dp(24), dp(20), dp(24)) }
-        scroll.addView(column)
+        // On tablets the column stays readable instead of stretching.
+        val side = ((resources.configuration.screenWidthDp - MAX_WIDTH) / 2).coerceAtLeast(20)
+        content = column().apply { setPadding(dp(side), dp(16), dp(side), dp(20)) }
+        scroll.addView(content)
         setContentView(scroll)
 
-        val header = row()
-        header.addView(
+        val brand = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        brand.addView(
             ImageView(this).apply {
                 setImageResource(R.mipmap.ic_launcher)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             },
-            LinearLayout.LayoutParams(dp(48), dp(48)),
+            LinearLayout.LayoutParams(dp(36), dp(36)),
         )
-        header.addView(text(24f).apply {
+        brand.addView(title(18f).apply {
             setText(R.string.app_name)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(14), 0, 0, 0)
+            setPadding(dp(10), 0, 0, 0)
         })
-        column.addView(header)
+        content.addView(brand)
 
-        messageView = text(15f).apply {
+        headline = title(34f).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            ViewCompat.setAccessibilityHeading(this, true)
+        }
+        content.addView(headline, spaced(28))
+
+        messageView = text(16f).apply {
             setBackgroundResource(R.drawable.card)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(18), dp(14), dp(18), dp(14))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        column.addView(messageView, spaced(20))
+        content.addView(messageView, spaced(16))
 
         buildIdlePanel()
-        column.addView(idlePanel, fill())
+        content.addView(idlePanel, fill())
         buildSessionPanel()
-        column.addView(sessionPanel, fill())
+        content.addView(sessionPanel, fill())
     }
 
     private fun buildIdlePanel() {
         idlePanel = column()
-        idlePanel.addView(text(14f, R.color.text_muted).apply { setText(R.string.section_nearby) }, spaced(28))
-
-        val searching = card()
-        val searchingTitle = row()
-        searchingTitle.addView(
-            ProgressBar(this).apply { indeterminateTintList = ColorStateList.valueOf(getColor(R.color.info)) },
-            LinearLayout.LayoutParams(dp(22), dp(22)),
-        )
-        searchingTitle.addView(text(17f).apply {
-            setText(R.string.searching)
-            setPadding(dp(12), 0, 0, 0)
-        })
-        searching.addView(searchingTitle)
-        searching.addView(text(14f, R.color.text_muted).apply { setText(R.string.searching_hint) }, spaced(8))
-        searchingRow = searching
-        idlePanel.addView(searching, spaced(8))
+        searchingPanel = column().apply {
+            addView(ScreenView(this@MainActivity), spaced(20))
+            addView(text(16f, R.color.text_muted).apply { setText(R.string.searching_hint) }, spaced(16))
+        }
+        idlePanel.addView(searchingPanel)
         tvList = column()
         idlePanel.addView(tvList)
 
         // Pushes the actions to the bottom, within thumb reach.
-        idlePanel.addView(View(this), LinearLayout.LayoutParams(0, dp(24), 1f))
+        idlePanel.addView(View(this), LinearLayout.LayoutParams(0, dp(28), 1f))
 
-        idlePanel.addView(
-            button(R.drawable.btn_primary, R.color.accent_ink) {
-                SenderController.messageShown()
-                scanQr()
-            }.apply {
-                setText(R.string.action_scan_qr)
-                textSize = 18f
-                typeface = Typeface.DEFAULT_BOLD
-            },
-            spaced(0, 60),
-        )
-        idlePanel.addView(
-            button(R.drawable.btn_secondary, R.color.text) {
+        idlePanel.addView(title(16f).apply { setText(R.string.quality_title) })
+        idlePanel.addView(qualityToggle(), spaced(8))
+        qualityHint = text(14f, R.color.text_muted)
+        idlePanel.addView(qualityHint, spaced(4))
+        renderQuality()
+
+        scanButton = primaryButton(R.string.action_scan_qr) {
+            SenderController.messageShown()
+            scanQr()
+        }
+        idlePanel.addView(scanButton, spaced(24, 60))
+        val address = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+            setText(R.string.action_address)
+            textSize = 16f
+            setOnClickListener {
                 SenderController.messageShown()
                 askAddress()
-            }.apply { setText(R.string.action_address) },
-            spaced(12),
-        )
-        idlePanel.addView(text(14f, R.color.text_muted).apply { setText(R.string.quality_title) }, spaced(20))
-        qualityButton = button(R.drawable.btn_secondary, R.color.text) { chooseQuality() }
-        idlePanel.addView(qualityButton, spaced(6))
-        renderQuality()
+            }
+        }
+        idlePanel.addView(address, spaced(4, 52))
+    }
+
+    private fun qualityToggle() = MaterialButtonToggleGroup(this).apply {
+        isSingleSelection = true
+        isSelectionRequired = true
+        val options = listOf(R.string.quality_sharp, R.string.quality_smooth).map { label ->
+            MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                id = View.generateViewId()
+                setText(label)
+                textSize = 16f
+            }
+        }
+        options.forEach { addView(it, LinearLayout.LayoutParams(0, dp(56), 1f)) }
+        check(options[if (Settings.isSmooth(context)) 1 else 0].id)
+        addOnButtonCheckedListener { _, id, checked ->
+            if (checked) {
+                Settings.setSmooth(context, id == options[1].id)
+                renderQuality()
+            }
+        }
     }
 
     private fun buildSessionPanel() {
         sessionPanel = column()
-        val card = card()
-        val phaseRow = row()
-        phaseDot = View(this).apply { setBackgroundResource(R.drawable.badge) }
-        phaseRow.addView(phaseDot, LinearLayout.LayoutParams(dp(12), dp(12)))
-        phaseView = text(20f).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(12), 0, 0, 0)
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        }
-        phaseRow.addView(phaseView)
-        card.addView(phaseRow)
-        screenView = text(17f)
-        card.addView(screenView, spaced(10))
-        audioView = text(14f, R.color.text_muted)
-        card.addView(audioView, spaced(4))
-        sessionPanel.addView(card, spaced(28))
-        privacyView = text(14f, R.color.text_muted).apply { setText(R.string.privacy_hint) }
-        sessionPanel.addView(privacyView, spaced(16))
+        sessionScreen = ScreenView(this)
+        sessionPanel.addView(sessionScreen, spaced(20))
+        audioView = text(16f)
+        sessionPanel.addView(audioView, spaced(20))
+        privacyView = text(16f, R.color.text_muted).apply { setText(R.string.privacy_hint) }
+        sessionPanel.addView(privacyView, spaced(6))
 
-        sessionPanel.addView(View(this), LinearLayout.LayoutParams(0, dp(24), 1f))
-        stopButton = button(R.drawable.btn_danger, R.color.danger) { SenderController.stop() }.apply { textSize = 18f }
+        sessionPanel.addView(View(this), LinearLayout.LayoutParams(0, dp(28), 1f))
+        stopButton = primaryButton(R.string.action_stop) { SenderController.stop() }
+        stopButton.backgroundTintList = ColorStateList.valueOf(getColor(R.color.danger_bg))
+        stopButton.setTextColor(getColor(R.color.danger))
         sessionPanel.addView(stopButton, spaced(0, 60))
     }
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-
-    private fun row() = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-    }
-
-    private fun card() = column().apply {
-        setBackgroundResource(R.drawable.card)
-        setPadding(dp(18), dp(16), dp(18), dp(16))
-    }
 
     private fun fill() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
 
@@ -515,28 +558,25 @@ class MainActivity : AppCompatActivity() {
         setTextColor(getColor(color))
     }
 
-    private fun input(@StringRes hintResource: Int, type: Int) = EditText(this).apply {
-        hint = getString(hintResource)
-        inputType = type
-        setSingleLine()
+    private fun title(size: Float) = text(size).apply {
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        letterSpacing = -0.02f
+    }
+
+    private fun primaryButton(@StringRes label: Int, onClick: () -> Unit) = MaterialButton(this).apply {
+        setText(label)
         textSize = 18f
-        setBackgroundResource(R.drawable.input)
-        setPadding(dp(14), dp(14), dp(14), dp(14))
+        insetTop = 0
+        insetBottom = 0
+        cornerRadius = dp(20)
+        paintButton(this, primary = true)
+        setOnClickListener { onClick() }
     }
 
-    private fun pinInput() = input(R.string.hint_pin, InputType.TYPE_CLASS_NUMBER).apply {
-        filters = arrayOf<InputFilter>(InputFilter.LengthFilter(PinValidator.LENGTH))
+    private fun paintButton(button: MaterialButton, primary: Boolean) {
+        button.backgroundTintList = ColorStateList.valueOf(getColor(if (primary) R.color.accent else R.color.field))
+        button.setTextColor(getColor(if (primary) R.color.accent_ink else R.color.text))
     }
-
-    private fun button(background: Int, @ColorRes color: Int, onClick: () -> Unit): Button =
-        Button(this).apply {
-            isAllCaps = false
-            setBackgroundResource(background)
-            setTextColor(getColor(color))
-            stateListAnimator = null
-            minHeight = dp(52)
-            setOnClickListener { onClick() }
-        }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

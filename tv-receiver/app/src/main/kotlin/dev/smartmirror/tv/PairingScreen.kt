@@ -8,7 +8,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
+import dev.smartmirror.protocol.Protocol
 
 /**
  * PIN + QR pairing screen (ARCHITECTURE §4.1/§4.2). Everything is reachable with
@@ -16,18 +16,24 @@ import android.widget.TextView
  */
 class PairingScreen(context: Context) : FrameLayout(context) {
 
-    private val pinView = UiKit.text(context, 72f, UiKit.TEXT, bold = true).apply {
-        letterSpacing = 0.18f
-        text = "\u2013 \u2013 \u2013 \u2013"
+    private val pinTiles = List(PIN_LENGTH) {
+        UiKit.text(context, 54f, UiKit.TEXT, bold = true).apply {
+            gravity = Gravity.CENTER
+            background = UiKit.rounded(context, UiKit.SURFACE_FOCUSED)
+        }
     }
-    private val addressView = UiKit.text(context, 20f, UiKit.TEXT, bold = true)
-    private val statusView = UiKit.text(context, 16f, UiKit.TEXT_DIM)
+    private val pinRow = LinearLayout(context)
+    private val instructionView = UiKit.text(context, 19f, UiKit.TEXT_DIM).apply {
+        setLineSpacing(UiKit.dp(context, 5).toFloat(), 1f)
+    }
+    private val addressView = UiKit.text(context, 15f, UiKit.TEXT_DIM)
+    private val statusView = UiKit.text(context, 17f, UiKit.TEXT)
     private val qrView = ImageView(context).apply {
         adjustViewBounds = true
         scaleType = ImageView.ScaleType.FIT_CENTER
         contentDescription = context.getString(R.string.qr_description)
         background = UiKit.rounded(context, Color.WHITE)
-        setPadding(UiKit.dp(context, 12), UiKit.dp(context, 12), UiKit.dp(context, 12), UiKit.dp(context, 12))
+        setPadding(UiKit.dp(context, 14), UiKit.dp(context, 14), UiKit.dp(context, 14), UiKit.dp(context, 14))
     }
     private val qrCaption = UiKit.text(context, 15f, UiKit.TEXT_DIM).apply {
         setText(R.string.qr_caption)
@@ -45,12 +51,14 @@ class PairingScreen(context: Context) : FrameLayout(context) {
     /** Rotates the pairing code via the server (`qr {action:"rotate"}`). */
     var onRotateRequested: (() -> Unit)? = null
     private var serverHost: String = ""
-    private var serverPort: Int = dev.smartmirror.protocol.Protocol.SIGNALING_PORT
+    private var serverPort: Int = Protocol.SIGNALING_PORT
 
     val content: View
 
     init {
         setBackgroundColor(UiKit.BACKGROUND)
+
+        addView(WavesView(context), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -58,61 +66,59 @@ class PairingScreen(context: Context) : FrameLayout(context) {
             setPadding(UiKit.dp(context, 56), UiKit.dp(context, 32), UiKit.dp(context, 56), UiKit.dp(context, 32))
         }
 
-        val left = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val header = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(
+        val left = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val brand = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        brand.addView(
             ImageView(context).apply { setImageResource(R.mipmap.ic_launcher) },
-            LinearLayout.LayoutParams(UiKit.dp(context, 48), UiKit.dp(context, 48)),
+            LinearLayout.LayoutParams(UiKit.dp(context, 36), UiKit.dp(context, 36)),
         )
-        header.addView(UiKit.text(context, 28f, UiKit.TEXT, bold = true).apply {
+        brand.addView(UiKit.text(context, 19f, UiKit.TEXT, bold = true).apply {
             setText(R.string.app_name)
-            setPadding(UiKit.dp(context, 14), 0, 0, 0)
+            setPadding(UiKit.dp(context, 12), 0, 0, 0)
         })
-        left.addView(header)
-        left.addView(spacer(16))
-        listOf(
-            R.string.step_wifi,
-            R.string.step_open,
-            R.string.step_pair,
-        ).forEachIndexed { index, label -> left.addView(step(index + 1, context.getString(label))) }
-        left.addView(spacer(12))
+        left.addView(brand)
+        left.addView(spacer(22))
+        left.addView(UiKit.text(context, 40f, UiKit.TEXT, bold = true).apply { setText(R.string.pair_title) })
+        left.addView(spacer(10))
+        left.addView(instructionView)
+        left.addView(spacer(24))
 
-        val pinCard = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = UiKit.rounded(context, UiKit.SURFACE, 1, UiKit.LINE)
-            UiKit.pad(this, 20, 12)
+        pinTiles.forEachIndexed { index, tile ->
+            pinRow.addView(tile, LinearLayout.LayoutParams(UiKit.dp(context, 78), UiKit.dp(context, 92)).apply {
+                if (index > 0) marginStart = UiKit.dp(context, 12)
+            })
         }
-        pinCard.addView(UiKit.text(context, 14f, UiKit.TEXT_DIM).apply { setText(R.string.pin_label) })
-        pinView.textSize = 52f
-        pinCard.addView(pinView)
-        left.addView(pinCard, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ))
-        left.addView(spacer(14))
+        // Digits read left to right in every language, and as one item by TalkBack.
+        pinRow.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        pinRow.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        showPin(null)
+        left.addView(pinRow)
+        left.addView(spacer(24))
 
         // One row: the screen is only 540dp tall.
         val bottom = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        UiKit.pad(rotateButton, 20, 10)
+        UiKit.pad(rotateButton, 24, 12)
         bottom.addView(rotateButton)
-        bottom.addView(addressView.apply { setPadding(UiKit.dp(context, 16), 0, 0, 0) })
+        val texts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(context, 20), 0, 0, 0)
+        }
+        val wrap = { LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT) }
+        texts.addView(statusView, wrap())
+        texts.addView(addressView, wrap().apply { topMargin = UiKit.dp(context, 6) })
+        bottom.addView(texts)
         left.addView(bottom)
-        left.addView(spacer(10))
-        left.addView(statusView)
 
         val right = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
         }
-        right.addView(qrView, LinearLayout.LayoutParams(UiKit.dp(context, 300), UiKit.dp(context, 300)))
-        right.addView(spacer(10))
+        right.addView(qrView, LinearLayout.LayoutParams(UiKit.dp(context, 290), UiKit.dp(context, 290)))
+        right.addView(spacer(14))
         right.addView(qrCaption)
 
-        root.addView(left, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.1f).apply {
-            marginEnd = UiKit.dp(context, 40)
+        root.addView(left, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginEnd = UiKit.dp(context, 48)
         })
         root.addView(right, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -123,17 +129,9 @@ class PairingScreen(context: Context) : FrameLayout(context) {
         }
     }
 
-    private fun step(number: Int, label: String): View = LinearLayout(context).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, UiKit.dp(context, 4), 0, UiKit.dp(context, 4))
-        addView(
-            UiKit.text(context, 15f, UiKit.TEXT_DIM).apply { text = number.toString() },
-            LinearLayout.LayoutParams(UiKit.dp(context, 18), LinearLayout.LayoutParams.WRAP_CONTENT),
-        )
-        addView(UiKit.text(context, 15f).apply {
-            text = label
-            setPadding(UiKit.dp(context, 8), 0, 0, 0)
-        })
+    private fun showPin(pin: String?) {
+        pinTiles.forEachIndexed { index, tile -> tile.text = pin?.getOrNull(index)?.toString().orEmpty() }
+        pinRow.contentDescription = pin?.let { context.getString(R.string.pin_description, it.chunked(1).joinToString(" ")) }
     }
 
     // -----------------------------------------------------------------------
@@ -144,16 +142,13 @@ class PairingScreen(context: Context) : FrameLayout(context) {
         serverHost = host
         serverPort = port
         val name = BuildInfo.deviceName(context)
-        addressView.text = if (host.isEmpty()) {
-            context.getString(R.string.this_tv, name)
-        } else {
-            context.getString(R.string.this_tv_address, name, host)
-        }
+        instructionView.text = context.getString(R.string.pair_instructions, name)
+        addressView.text = if (host.isEmpty()) name else context.getString(R.string.tv_address, name, host)
     }
 
     fun updatePairing(info: RtcReceiver.PairingInfo) {
-        pinView.text = info.pin?.chunked(1)?.joinToString(" ") ?: "\u2013 \u2013 \u2013 \u2013"
-        statusView.setTextColor(UiKit.TEXT_DIM)
+        showPin(info.pin)
+        statusView.setTextColor(UiKit.TEXT)
 
         val code = info.code
         // Built from this TV's LAN address: the receiver itself connects over loopback.
@@ -174,14 +169,14 @@ class PairingScreen(context: Context) : FrameLayout(context) {
         if (uri != null) {
             qrView.visibility = View.VISIBLE
             qrCaption.visibility = View.VISIBLE
-            qrView.setImageBitmap(QrRenderer.render(uri, UiKit.dp(context, 300)))
+            qrView.setImageBitmap(QrRenderer.render(uri, UiKit.dp(context, 290)))
         } else {
             hideQr()
         }
     }
 
     fun clearPairing(status: String) {
-        pinView.text = "\u2013 \u2013 \u2013 \u2013"
+        showPin(null)
         hideQr()
         setStatus(status)
     }
@@ -194,7 +189,11 @@ class PairingScreen(context: Context) : FrameLayout(context) {
 
     fun setStatus(status: String, isError: Boolean = false) {
         statusView.text = status
-        statusView.setTextColor(if (isError) UiKit.ERROR else UiKit.TEXT_DIM)
+        statusView.setTextColor(if (isError) UiKit.ERROR else UiKit.TEXT)
+    }
+
+    private companion object {
+        const val PIN_LENGTH = 4
     }
 
     fun firstFocusView(): View = rotateButton
@@ -202,5 +201,4 @@ class PairingScreen(context: Context) : FrameLayout(context) {
     private fun spacer(heightDp: Int): View = View(context).apply {
         layoutParams = LinearLayout.LayoutParams(1, UiKit.dp(context, heightDp))
     }
-
 }
