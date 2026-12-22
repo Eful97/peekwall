@@ -70,8 +70,10 @@ class RtcClient(
     private val device: DeviceInfo,
     private val listener: Listener,
     private val audioBridge: PlaybackAudioBridge,
+    /** Offer only the photo channel: nothing is captured. */
+    private val photosOnly: Boolean = false,
 ) {
-    interface Listener {
+    interface Listener : PhotoChannel.Listener {
         fun onStateChanged(state: ConnectionState)
         fun onWelcome(welcome: Welcome)
         fun onPairResult(result: PairResult)
@@ -121,6 +123,10 @@ class RtcClient(
     private var factory: PeerConnectionFactory? = null
     private var peerConnection: PeerConnection? = null
     private var videoTrack: VideoTrack? = null
+
+    /** Null until negotiation starts, and again after the connection drops. */
+    var photos: PhotoChannel? = null
+        private set
     private var audioTrack: AudioTrack? = null
     private var tracksAttached = false
 
@@ -490,6 +496,7 @@ class RtcClient(
             ?: throw IllegalStateException("PeerConnectionFactory returned null")
         peerConnection = connection
         tracksAttached = false
+        photos = connection.createDataChannel(PhotoChannel.LABEL, DataChannel.Init())?.let { PhotoChannel(it, listener) }
         return connection
     }
 
@@ -526,7 +533,7 @@ class RtcClient(
 
     private fun startNegotiation() {
         if (offerSent) return
-        val video = videoTrack ?: run {
+        if (videoTrack == null && !photosOnly) {
             Log.i(TAG, "paired; waiting for capture before sending an offer")
             return
         }
@@ -555,7 +562,7 @@ class RtcClient(
                                 "create-offer",
                                 ClientMessages.createOffer(
                                     munged,
-                                    profile.toMediaDescription(audio = audioTrack != null),
+                                    if (photosOnly) null else profile.toMediaDescription(audio = audioTrack != null),
                                 ),
                             )
                             offerSent = true
@@ -604,6 +611,8 @@ class RtcClient(
 
     private fun closePeerConnection() {
         generation++
+        photos?.close()
+        photos = null
         peerConnection?.let { connection ->
             try {
                 connection.close()

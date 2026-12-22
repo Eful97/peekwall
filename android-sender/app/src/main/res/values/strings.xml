@@ -63,4 +63,19 @@
     <string name="caption_consent">Android is asking for your permission</string>
     <string name="caption_live">Mirroring now</string>
     <string name="caption_reconnecting">The connection dropped. No need to do anything.</string>
+    <string name="action_photos">Show photos</string>
+    <string name="share_label">Show on TV</string>
+    <string name="photos_where">Choose the screen</string>
+    <string name="photos_connected">Ready for your photos</string>
+    <string name="caption_photos">Connected</string>
+    <string name="photos_privacy">The screen shows only the photos you choose, nothing else on this phone.</string>
+    <string name="photo_count">Photo %1$d of %2$d</string>
+    <string name="photo_on">On %1$s</string>
+    <string name="photo_close">Stop showing photos</string>
+    <string name="error_photo">This photo cannot be opened.</string>
+    <string name="error_photos_unsupported">This screen cannot show photos yet: update Peekwall on the TV.</string>
+    <plurals name="photos_cancel">
+        <item quantity="one">Cancel %1$d photo</item>
+        <item quantity="other">Cancel %1$d photos</item>
+    </plurals>
 </resources>

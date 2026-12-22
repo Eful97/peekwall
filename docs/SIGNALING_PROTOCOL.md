@@ -538,6 +538,20 @@ same PIN/QR. On `"bye"`/`"room-closed"` the room is destroyed immediately.
 
 ---
 
+### 6.12 Photos (WebRTC data channel, not signaling)
+
+The sender adds an ordered, reliable data channel labelled `photos` to every offer. A
+session that only shows photos has no media sections and omits `media` in `create-offer`.
+Text messages are JSON, binary messages are chunks of the announced photo.
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `{"type":"ready"}` | receiver → sender | The receiver can show photos. Without it, the sender must not send any |
+| `{"type":"photo","size":812345}` | sender → receiver | A JPEG of `size` bytes follows (24 MiB at most). Replaces an unfinished one |
+| `{"type":"view","scale":2.5,"x":0.4,"y":0.6}` | sender → receiver | Zoom (1 = whole photo, 8 at most) and the point at the centre, 0 to 1 |
+| `{"type":"hide"}` | sender → receiver | Remove the photo |
+| `{"type":"step","by":1}` | receiver → sender | The remote asks for the next (1) or previous (-1) photo |
+
 ## 7. LAN discovery
 
 Two independent mechanisms. **QR is authoritative**; mDNS is a convenience layer.

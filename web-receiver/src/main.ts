@@ -25,6 +25,7 @@ import {
 import { sampleStats, type BitrateState, type StatsSnapshot } from './stats.js';
 import { createConsoleLogger, redact, type Logger, type LogLevel } from './logging.js';
 import { attachZoom } from './zoom.js';
+import { createPhotoViewer } from './photos.js';
 
 // ---------------------------------------------------------------------------
 // DOM helpers
@@ -58,6 +59,11 @@ const pairingHint = element<HTMLParagraphElement>('pairing-hint');
 const playerPanel = element<HTMLElement>('player-panel');
 const video = element<HTMLVideoElement>('remote-video');
 const stageMessage = element<HTMLElement>('stage-message');
+const photos = createPhotoViewer(element<HTMLImageElement>('remote-photo'), () => {
+  if (currentStream) return;
+  stageMessage.hidden = false;
+  stageMessage.textContent = 'Scegli una foto dal telefono';
+});
 const unmuteButton = element<HTMLButtonElement>('unmute-button');
 const fullscreenButton = element<HTMLButtonElement>('fullscreen-button');
 const stopButton = element<HTMLButtonElement>('stop-button');
@@ -431,6 +437,7 @@ function teardownMedia(): void {
   stopStats();
   receiver?.close();
   receiver = null;
+  photos.close();
   pendingCandidates = [];
   currentStream = null;
   video.pause();
@@ -495,7 +502,7 @@ async function handleOffer(event: OfferPayload): Promise<void> {
   mediaHint.textContent =
     width && height
       ? `${width}×${height}${fps ? ` @ ${fps} fps` : ''}${event.media?.audio ? ' + audio' : ''}`
-      : 'Video in arrivo';
+      : 'Foto';
 
   showPlayer();
   stageMessage.hidden = false;
@@ -505,6 +512,7 @@ async function handleOffer(event: OfferPayload): Promise<void> {
   const previous = receiver;
   receiver = null;
   previous?.close();
+  photos.close();
 
   let active: ReceiverSession | null = null;
   const session = new ReceiverSession({
@@ -526,12 +534,15 @@ async function handleOffer(event: OfferPayload): Promise<void> {
         if (receiver !== active) return;
         attachStream(stream, track);
       },
+      onPhotoChannel: (channel) => {
+        if (receiver === active) photos.open(channel);
+      },
       onConnectionState: (state) => {
         if (receiver !== active) return;
         if (state === 'connected') {
           signaling?.markStreaming();
           setStatus('streaming', `In diretta da ${name}`);
-          stageMessage.hidden = true;
+          if (currentStream) stageMessage.hidden = true;
           startStats();
         } else if (state === 'disconnected') {
           setStatus('negotiating', 'Connessione interrotta, attendo…');

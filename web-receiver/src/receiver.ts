@@ -14,6 +14,7 @@ export interface ReceiverSessionCallbacks {
   onLocalCandidate(candidate: IceCandidatePayload | null): void;
   onAnswer(answer: SdpInit): void;
   onTrack(stream: MediaStream | null, track: MediaStreamTrack): void;
+  onPhotoChannel(channel: RTCDataChannel): void;
   onConnectionState(state: RTCPeerConnectionState): void;
   onError(error: Error): void;
 }
@@ -117,6 +118,10 @@ export class ReceiverSession {
       this.callbacks.onTrack(stream, event.track);
     };
 
+    pc.ondatachannel = (event): void => {
+      if (!this.closed && event.channel.label === 'photos') this.callbacks.onPhotoChannel(event.channel);
+    };
+
     pc.onconnectionstatechange = (): void => {
       if (this.closed) return;
       this.logger?.info(`peer connection state: ${pc.connectionState}`);
@@ -166,6 +171,7 @@ export class ReceiverSession {
     this.pc = null;
     pc.onicecandidate = null;
     pc.ontrack = null;
+    pc.ondatachannel = null;
     pc.onconnectionstatechange = null;
     try {
       pc.close();

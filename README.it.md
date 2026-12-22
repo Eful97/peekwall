@@ -37,7 +37,15 @@ Se la TV non compare nell’elenco, il router blocca la ricerca: il QR funziona 
 
 Se il Wi-Fi cade, il telefono prova a ricollegarsi per un minuto. Uscendo da Peekwall sulla TV la sessione si chiude anche sul telefono.
 
-Per le foto, ruota il telefono così riempiono lo schermo. Sulla TV **OK** ingrandisce, le frecce spostano e **Indietro** torna normale.
+### Mostrare le foto a tutto schermo
+
+In Google Foto o in un’altra galleria seleziona una o più foto e tocca **Condividi → Peekwall**. Oppure tocca **Mostra foto** in Peekwall. La TV mostra la foto vera, non lo schermo del telefono: scorri per cambiarla e usa due dita per lo zoom, la TV ti segue. Con il telecomando, sinistra e destra cambiano foto e **OK** ingrandisce. Del telefono non si vede altro.
+
+Scorri tra le foto che hai selezionato, non in tutta la galleria. Serve la versione 0.3.0 o successiva su entrambi i dispositivi.
+
+### Duplicare lo schermo
+
+Ruota il telefono per riempire la TV. Sulla TV **OK** ingrandisce, le frecce spostano e **Indietro** torna normale.
 
 ## Usare il computer al posto della TV
 

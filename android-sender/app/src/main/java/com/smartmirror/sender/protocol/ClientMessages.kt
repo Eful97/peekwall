@@ -67,13 +67,13 @@ object ClientMessages {
         put("code", code)
     }
 
-    /** §6.5 */
-    fun createOffer(sdp: String, media: MediaDescription): JSONObject = JSONObject().apply {
+    /** §6.5 — no [media] when the session only shows photos. */
+    fun createOffer(sdp: String, media: MediaDescription?): JSONObject = JSONObject().apply {
         put("sdp", JSONObject().apply {
             put("type", "offer")
             put("sdp", sdp)
         })
-        put("media", media.toJson())
+        media?.let { put("media", it.toJson()) }
     }
 
     /** §6.6 */

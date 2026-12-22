@@ -37,7 +37,15 @@ If the TV does not appear in the list, your router is blocking discovery: the QR
 
 If the Wi-Fi drops, the phone keeps trying to reconnect for a minute. Leaving Peekwall on the TV ends the session on the phone too.
 
-For photos, rotate the phone to fill the screen. On the TV, **OK** zooms, the arrows move around and **Back** returns to normal.
+### Show photos full screen
+
+In Google Photos or any gallery, select one or more photos and tap **Share → Peekwall**. Or tap **Show photos** in Peekwall. The TV shows the photo itself, not the phone's screen: swipe to change photo and pinch to zoom, and the TV follows. On the remote, left and right change photo and **OK** zooms. Nothing else on the phone is shown.
+
+Swiping covers the photos you selected, not the whole gallery. Both devices need version 0.3.0 or later.
+
+### Mirror the screen
+
+Rotate the phone to fill the TV. On the TV, **OK** zooms, the arrows move around and **Back** returns to normal.
 
 ## Use a computer instead of a TV
 

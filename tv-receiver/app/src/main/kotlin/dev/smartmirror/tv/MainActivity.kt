@@ -1,6 +1,7 @@
 package dev.smartmirror.tv
 
 import android.app.Activity
+import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
@@ -24,6 +25,7 @@ import org.webrtc.VideoTrack
 class MainActivity : Activity(), RtcReceiver.Listener {
 
     private lateinit var player: PlayerScreen
+    private lateinit var photo: PhotoView
     private lateinit var pairing: PairingScreen
     private lateinit var stats: StatsOverlay
 
@@ -85,12 +87,18 @@ class MainActivity : Activity(), RtcReceiver.Listener {
 
     private fun buildUi() {
         player = PlayerScreen(this)
+        photo = PhotoView(this)
         pairing = PairingScreen(this)
         stats = StatsOverlay(this)
 
         val root = FrameLayout(this)
         root.setBackgroundColor(UiKit.BACKGROUND)
         root.addView(player, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT,
+        ))
+        // Over the video: photos can also be shown while the screen is being mirrored.
+        root.addView(photo, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT,
         ))
@@ -191,6 +199,14 @@ class MainActivity : Activity(), RtcReceiver.Listener {
         showPlayer(true)
     }
 
+    override fun onPhotosReady() {
+        if (!player.hasVideo) player.showPlaceholder(getString(R.string.waiting_photo))
+    }
+
+    override fun onPhoto(photo: Bitmap?) = this.photo.show(photo)
+
+    override fun onPhotoView(scale: Float, x: Float, y: Float) = photo.setView(scale, x, y)
+
     override fun onError(message: String, fatal: Boolean) {
         pairing.setStatus(message, isError = true)
         if (fatal) showPlayer(false)
@@ -211,7 +227,7 @@ class MainActivity : Activity(), RtcReceiver.Listener {
     // -----------------------------------------------------------------------
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (streaming && handleZoomKey(keyCode)) return true
+        if (streaming && if (photo.isShown) handlePhotoKey(keyCode) else handleZoomKey(keyCode)) return true
         when (keyCode) {
             KeyEvent.KEYCODE_BACK -> {
                 if (streaming) {
@@ -228,6 +244,20 @@ class MainActivity : Activity(), RtcReceiver.Listener {
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    /** Left and right change photo, unless zoomed in: then the arrows move around it. */
+    private fun handlePhotoKey(keyCode: Int): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> photo.cycleZoom()
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (photo.isZoomed()) photo.pan(-1, 0) else receiver?.stepPhoto(-1)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (photo.isZoomed()) photo.pan(1, 0) else receiver?.stepPhoto(1)
+            KeyEvent.KEYCODE_DPAD_UP -> photo.pan(0, -1)
+            KeyEvent.KEYCODE_DPAD_DOWN -> photo.pan(0, 1)
+            KeyEvent.KEYCODE_BACK -> return photo.resetZoom()
+            else -> return false
+        }
+        return true
     }
 
     /** Back leaves the zoom first; a second Back ends the session. */

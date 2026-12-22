@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && esbuild dist/main.js --bundle --platform=browser --format=esm --target=es2020 --outfile=dist/app.js --sourcemap",
-    "test": "npm run build && node --test tests/qr.test.mjs tests/ice-queue.test.mjs tests/signaling.test.mjs tests/stats.test.mjs tests/integration.mock.test.mjs",
+    "test": "npm run build && node --test tests/qr.test.mjs tests/ice-queue.test.mjs tests/signaling.test.mjs tests/stats.test.mjs tests/photos.test.mjs tests/integration.mock.test.mjs",
     "serve": "node scripts/serve.mjs",
     "start": "npm run serve",
     "smoke:relay": "node scripts/smoke-relay.mjs"

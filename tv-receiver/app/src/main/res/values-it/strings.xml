@@ -30,4 +30,5 @@
     <string name="pair_instructions">Apri Peekwall su un telefono nello stesso Wi-Fi,\nscegli %1$s e inserisci questo PIN.</string>
     <string name="tv_address">%1$s  ·  %2$s</string>
     <string name="pin_description">PIN %1$s</string>
+    <string name="waiting_photo">Scegli una foto dal telefono</string>
 </resources>

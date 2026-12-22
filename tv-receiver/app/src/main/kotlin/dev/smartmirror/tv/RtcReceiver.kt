@@ -63,7 +63,7 @@ class RtcReceiver(
     private val appVersion: String,
     private val model: String?,
 ) {
-    interface Listener {
+    interface Listener : PhotoChannel.Listener {
         fun onPairing(info: PairingInfo)
         fun onPairingCleared(status: String)
         fun onStateChanged(state: ReceiverState, detail: String)
@@ -110,6 +110,7 @@ class RtcReceiver(
     private var peerConnection: PeerConnection? = null
     private var audioDeviceModule: JavaAudioDeviceModule? = null
 
+    private var photoChannel: PhotoChannel? = null
     private var videoTrack: VideoTrack? = null
     private var remoteDescriptionApplied = false
     private var endOfCandidatesSent = false
@@ -156,6 +157,10 @@ class RtcReceiver(
         ) {
             endSession()
         }
+    }
+
+    fun stepPhoto(by: Int) {
+        photoChannel?.step(by)
     }
 
     fun requestQrRefresh() {
@@ -673,7 +678,14 @@ class RtcReceiver(
 
         override fun onRemoveStream(stream: MediaStream?) = Unit
 
-        override fun onDataChannel(channel: org.webrtc.DataChannel?) = Unit
+        override fun onDataChannel(channel: org.webrtc.DataChannel?) {
+            if (channel?.label() != PhotoChannel.LABEL) return
+            onMain {
+                // A late callback from a torn-down connection, or a second channel.
+                if (peerConnection == null || photoChannel != null) return@onMain
+                photoChannel = PhotoChannel(channel, listener)
+            }
+        }
 
         override fun onRenegotiationNeeded() = Unit
 
@@ -714,6 +726,9 @@ class RtcReceiver(
         endOfCandidatesSent = false
         pendingRemoteCandidates.clear()
         videoTrack = null
+        photoChannel?.close()
+        photoChannel = null
+        listener.onPhoto(null)
         listener.onVideoTrack(null)
         peerConnection?.let { pc ->
             pc.close()

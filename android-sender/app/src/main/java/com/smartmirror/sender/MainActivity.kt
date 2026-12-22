@@ -1,6 +1,7 @@
 package com.smartmirror.sender
 
 import android.Manifest
+import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -8,6 +9,7 @@ import android.graphics.Typeface
 import android.transition.TransitionManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
@@ -20,16 +22,18 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.widget.doAfterTextChanged
-import androidx.lifecycle.Lifecycle
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
@@ -64,6 +68,9 @@ class MainActivity : AppCompatActivity() {
         /** Process-wide: the activity may be recreated behind the consent dialog. */
         private var consentLaunched = false
         private var awaitingPermissions: StreamRequest? = null
+
+        /** Chosen or shared photos, waiting for a screen to be connected. */
+        private var pendingPhotos: List<Uri> = emptyList()
         private const val MAX_WIDTH = 520
     }
 
@@ -77,13 +84,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvList: LinearLayout
     private lateinit var searchingPanel: View
     private lateinit var scanButton: MaterialButton
+    private lateinit var qualityPanel: View
     private lateinit var qualityHint: TextView
+    private lateinit var photosButton: MaterialButton
+    private lateinit var morePhotosButton: MaterialButton
     private lateinit var sessionPanel: LinearLayout
     private lateinit var sessionScreen: ScreenView
     private lateinit var audioView: TextView
     private lateinit var privacyView: TextView
     private lateinit var stopButton: MaterialButton
     private var tvCount = 0
+
+    /** `lifecycle` only says so after onResume() has returned, too late for its render. */
+    private var resumed = false
     private var roomDialog: AlertDialog? = null
 
     private val projectionLauncher = registerForActivityResult(
@@ -109,6 +122,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val photoPicker = registerForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(),
+    ) { showPhotos(it) }
+
     /** Whatever the answer, mirroring goes on: only sound or the notification may be missing. */
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -126,6 +143,12 @@ class MainActivity : AppCompatActivity() {
             SenderController.state.collectLatest { state -> render(state) }
         }
         offerCrashReport()
+        if (savedInstanceState == null) receiveShared(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receiveShared(intent)
     }
 
     override fun onStart() {
@@ -135,7 +158,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         render(SenderController.state.value)
+    }
+
+    override fun onPause() {
+        resumed = false
+        super.onPause()
     }
 
     override fun onStop() {
@@ -153,7 +182,34 @@ class MainActivity : AppCompatActivity() {
     // Actions
     // ---------------------------------------------------------------------
 
-    private fun connect(request: StreamRequest) {
+    private fun receiveShared(intent: Intent) {
+        val shared = when (intent.action) {
+            Intent.ACTION_SEND ->
+                listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE ->
+                IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> return
+        }
+        // Only what another app hands over: never a path into Peekwall's own files.
+        showPhotos(shared.filter { it.scheme == ContentResolver.SCHEME_CONTENT })
+    }
+
+    /** At once if a screen is connected, otherwise after the user picks one. */
+    private fun showPhotos(photos: List<Uri>) {
+        if (photos.isEmpty()) return
+        pendingPhotos = photos
+        SenderController.messageShown()
+        render(SenderController.state.value)
+    }
+
+    private fun pickPhotos() {
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    private fun connect(streamRequest: StreamRequest) {
+        val request = streamRequest.copy(photos = pendingPhotos.isNotEmpty())
+        // Photos need neither sound nor the capture notification.
+        if (request.photos) return SenderController.begin(this, request)
         val missing = buildList {
             add(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -310,16 +366,32 @@ class MainActivity : AppCompatActivity() {
         idlePanel.visibility = visibleIf(idle)
         sessionPanel.visibility = visibleIf(!idle)
         if (state.phase != Phase.CONSENT) consentLaunched = false
-        headline.setText(if (idle) idleHeadline() else phaseText(state.phase))
+        headline.setText(
+            when {
+                idle -> idleHeadline()
+                state.photosOnly && state.phase == Phase.STARTING -> R.string.phase_connecting
+                state.photosOnly && state.phase == Phase.LIVE -> R.string.photos_connected
+                else -> phaseText(state.phase)
+            },
+        )
+        val choosing = pendingPhotos.isNotEmpty()
+        qualityPanel.visibility = visibleIf(!choosing)
+        photosButton.text = if (choosing) {
+            resources.getQuantityString(R.plurals.photos_cancel, pendingPhotos.size, pendingPhotos.size)
+        } else {
+            getString(R.string.action_photos)
+        }
+        morePhotosButton.visibility = visibleIf(state.phase == Phase.LIVE && state.photosReady)
 
         sessionScreen.look = phaseLook(state.phase)
-        sessionScreen.setTexts(state.screenName ?: getString(R.string.app_name), getString(phaseCaption(state.phase)))
-        val capturing = state.phase >= Phase.STARTING
+        sessionScreen.setTexts(state.screenName ?: getString(R.string.app_name), getString(if (state.photosOnly && state.phase == Phase.LIVE) R.string.caption_photos else phaseCaption(state.phase)))
+        val capturing = state.phase >= Phase.STARTING && !state.photosOnly
         val audio = audioText(state)
         audioView.text = audio?.let(::getString)
         audioView.visibility = visibleIf(capturing && audio != null)
-        privacyView.visibility = visibleIf(capturing)
-        stopButton.setText(if (capturing) R.string.action_stop else R.string.action_cancel)
+        privacyView.visibility = visibleIf(capturing || state.photosOnly)
+        privacyView.setText(if (state.photosOnly) R.string.photos_privacy else R.string.privacy_hint)
+        stopButton.setText(if (state.phase >= Phase.STARTING) R.string.action_stop else R.string.action_cancel)
 
         val message = state.messageRes?.let { resource ->
             state.messageArg?.let { getString(resource, it) } ?: getString(resource)
@@ -331,13 +403,24 @@ class MainActivity : AppCompatActivity() {
         messageView.visibility = visibleIf(message != null)
 
         // Dialogs and the consent screen need a resumed activity; onResume renders again.
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (!resumed) return
         if (state.phase == Phase.CONSENT && !consentLaunched) launchConsent()
         state.pinRetry?.let {
             SenderController.pinRetryShown()
             askPin(it, message)
         }
         renderRoomChoices(state)
+        if (choosing && state.phase == Phase.LIVE) openPhotos(state)
+    }
+
+    private fun openPhotos(state: SenderUiState) {
+        val photos = pendingPhotos
+        pendingPhotos = emptyList()
+        if (state.photosReady) {
+            startActivity(PhotoActivity.intent(this, photos))
+        } else {
+            Toast.makeText(this, R.string.error_photos_unsupported, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun renderRoomChoices(state: SenderUiState) {
@@ -379,9 +462,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     @StringRes
-    private fun idleHeadline() = when (tvCount) {
-        0 -> R.string.searching
-        1 -> R.string.tv_found
+    private fun idleHeadline() = when {
+        tvCount == 0 -> R.string.searching
+        pendingPhotos.isNotEmpty() -> R.string.photos_where
+        tvCount == 1 -> R.string.tv_found
         else -> R.string.tvs_found
     }
 
@@ -485,17 +569,28 @@ class MainActivity : AppCompatActivity() {
         // Pushes the actions to the bottom, within thumb reach.
         idlePanel.addView(View(this), LinearLayout.LayoutParams(0, dp(28), 1f))
 
-        idlePanel.addView(title(16f).apply { setText(R.string.quality_title) })
-        idlePanel.addView(qualityToggle(), spaced(8))
         qualityHint = text(14f, R.color.text_muted)
-        idlePanel.addView(qualityHint, spaced(4))
+        qualityPanel = column().apply {
+            addView(title(16f).apply { setText(R.string.quality_title) })
+            addView(qualityToggle(), spaced(8))
+            addView(qualityHint, spaced(4))
+        }
+        idlePanel.addView(qualityPanel)
         renderQuality()
+
+        photosButton = primaryButton(R.string.action_photos) {
+            if (pendingPhotos.isEmpty()) return@primaryButton pickPhotos()
+            pendingPhotos = emptyList()
+            render(SenderController.state.value)
+        }
+        paintButton(photosButton, primary = false)
+        idlePanel.addView(photosButton, spaced(24, 60))
 
         scanButton = primaryButton(R.string.action_scan_qr) {
             SenderController.messageShown()
             scanQr()
         }
-        idlePanel.addView(scanButton, spaced(24, 60))
+        idlePanel.addView(scanButton, spaced(10, 60))
         val address = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
             setText(R.string.action_address)
             textSize = 16f
@@ -537,10 +632,13 @@ class MainActivity : AppCompatActivity() {
         sessionPanel.addView(privacyView, spaced(6))
 
         sessionPanel.addView(View(this), LinearLayout.LayoutParams(0, dp(28), 1f))
+        morePhotosButton = primaryButton(R.string.action_photos) { pickPhotos() }
+        paintButton(morePhotosButton, primary = false)
+        sessionPanel.addView(morePhotosButton, spaced(0, 60))
         stopButton = primaryButton(R.string.action_stop) { SenderController.stop() }
         stopButton.backgroundTintList = ColorStateList.valueOf(getColor(R.color.danger_bg))
         stopButton.setTextColor(getColor(R.color.danger))
-        sessionPanel.addView(stopButton, spaced(0, 60))
+        sessionPanel.addView(stopButton, spaced(10, 60))
     }
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

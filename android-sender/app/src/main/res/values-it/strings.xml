@@ -62,4 +62,20 @@
     <string name="caption_consent">Android ti chiede il permesso</string>
     <string name="caption_live">Trasmissione in corso</string>
     <string name="caption_reconnecting">La connessione è caduta. Non devi fare nulla.</string>
+    <string name="action_photos">Mostra foto</string>
+    <string name="share_label">Mostra sulla TV</string>
+    <string name="photos_where">Scegli lo schermo</string>
+    <string name="photos_connected">Pronta per le tue foto</string>
+    <string name="caption_photos">Collegata</string>
+    <string name="photos_privacy">Sullo schermo si vedono solo le foto che scegli, nient’altro del telefono.</string>
+    <string name="photo_count">Foto %1$d di %2$d</string>
+    <string name="photo_on">Su %1$s</string>
+    <string name="photo_close">Chiudi le foto</string>
+    <string name="error_photo">Impossibile aprire questa foto.</string>
+    <string name="error_photos_unsupported">Questo schermo non può ancora mostrare foto: aggiorna Peekwall sulla TV.</string>
+    <plurals name="photos_cancel">
+        <item quantity="one">Annulla %1$d foto</item>
+        <item quantity="many">Annulla %1$d foto</item>
+        <item quantity="other">Annulla %1$d foto</item>
+    </plurals>
 </resources>

@@ -43,6 +43,8 @@ class PlayerScreen(context: Context) : FrameLayout(context) {
     private var pendingTrack: VideoTrack? = null
     private var rendererReady = false
 
+    val hasVideo get() = attachedTrack != null || pendingTrack != null
+
     init {
         setBackgroundColor(Color.BLACK)
         addView(
